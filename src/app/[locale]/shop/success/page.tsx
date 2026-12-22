@@ -11,6 +11,7 @@ import {
   isDownloadableProductType,
 } from "@/lib/handbook-download";
 import { MEDIA } from "@/lib/media";
+import { getOrderedDownloads } from "@/lib/order";
 import { createStripeClient } from "@/lib/stripe";
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -25,10 +26,11 @@ type SuccessPageProps = {
 type OrderState =
   | {
       status: "ready";
-      downloadUrl: string;
-      productType: DownloadableProductType;
+      downloads: { productType: DownloadableProductType; url: string }[];
+      /** Some, but not all, download links could be created. */
+      isIncomplete: boolean;
     }
-  /** Paid, but the download link could not be created. */
+  /** Paid, but the download links could not be created. */
   | { status: "pending" }
   /** Ordered with a payment method that takes time to clear. */
   | { status: "processing"; isDownload: boolean }
@@ -42,9 +44,9 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 async function getOrderState(sessionId?: string): Promise<OrderState> {
   if (!sessionId || !stripeSecretKey) return { status: "unknown" };
 
+  const stripe = createStripeClient(stripeSecretKey);
   let session: Stripe.Checkout.Session;
   try {
-    const stripe = createStripeClient(stripeSecretKey);
     session = await stripe.checkout.sessions.retrieve(sessionId);
   } catch (error) {
     console.error("Failed to load Stripe success session:", error);
@@ -53,18 +55,33 @@ async function getOrderState(sessionId?: string): Promise<OrderState> {
 
   if (session.status !== "complete") return { status: "unknown" };
 
-  const productType = session.metadata?.productType;
-  const isDownload = isDownloadableProductType(productType);
+  const isDownload = isDownloadableProductType(session.metadata?.productType);
   if (session.payment_status === "unpaid") {
     return { status: "processing", isDownload };
   }
   if (!isDownload) return { status: "thanks" };
 
   try {
-    const downloadUrl = await getProductDownloadUrl(productType);
-    return { status: "ready", downloadUrl, productType };
+    const ordered = await getOrderedDownloads(stripe, session);
+    const links = await Promise.all(
+      ordered.map(async (productType) => {
+        try {
+          return { productType, url: await getProductDownloadUrl(productType) };
+        } catch (error) {
+          console.error(`Failed to create ${productType} download:`, error);
+          return null;
+        }
+      }),
+    );
+    const downloads = links.filter((link) => link !== null);
+    if (downloads.length === 0) return { status: "pending" };
+    return {
+      status: "ready",
+      downloads,
+      isIncomplete: downloads.length < ordered.length,
+    };
   } catch (error) {
-    console.error("Failed to create download link for paid order:", error);
+    console.error("Failed to load the items of a paid order:", error);
     return { status: "pending" };
   }
 }
@@ -95,7 +112,10 @@ export default async function SuccessPage({
   const { session_id: sessionId } = await searchParams;
   const order = await getOrderState(sessionId);
   const Icon = icons[order.status];
-  const needsSupport = order.status === "pending" || order.status === "unknown";
+  const needsSupport =
+    order.status === "pending" ||
+    order.status === "unknown" ||
+    (order.status === "ready" && order.isIncomplete);
 
   return (
     <main className="relative min-h-screen flex items-center justify-center">
@@ -117,27 +137,32 @@ export default async function SuccessPage({
 
           <p className="text-white/80 text-lg">
             {order.status === "ready"
-              ? t("success.ready", {
-                  product: t(`success.productLabels.${order.productType}`),
-                })
+              ? order.isIncomplete
+                ? t("success.incomplete")
+                : t("success.ready", { count: order.downloads.length })
               : order.status === "processing" && !order.isDownload
                 ? t("success.processingCourse")
                 : t(`success.${order.status}`)}
           </p>
 
           <div className="pt-4 space-y-3">
-            {order.status === "ready" ? (
-              <Button
-                size="lg"
-                className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
-                asChild
-              >
-                <a href={order.downloadUrl} target="_blank" rel="noreferrer">
-                  <Download className="w-5 h-5 mr-2" />
-                  {t("success.download")}
-                </a>
-              </Button>
-            ) : null}
+            {order.status === "ready"
+              ? order.downloads.map(({ productType, url }) => (
+                  <Button
+                    key={productType}
+                    size="lg"
+                    className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                    asChild
+                  >
+                    <a href={url} target="_blank" rel="noreferrer">
+                      <Download className="w-5 h-5 mr-2" />
+                      {t("success.download", {
+                        product: t(`success.productLabels.${productType}`),
+                      })}
+                    </a>
+                  </Button>
+                ))
+              : null}
 
             {needsSupport ? (
               <Button

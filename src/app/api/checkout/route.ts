@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
 import { hasEventEnded } from "@/data/events";
 import { defaultLocale, type Locale, locales } from "@/i18n/config";
+import { serializeExtras } from "@/lib/order";
 import { isShopProductType, type ShopProductType } from "@/lib/shop-products";
 import { createStripeClient } from "@/lib/stripe";
 
@@ -16,6 +18,9 @@ const productPriceEnv: Record<ShopProductType, string | undefined> = {
   screen_landscape: process.env.STRIPE_SCREEN_LANDSCAPE_PRICE_ID,
   screen_portrait: process.env.STRIPE_SCREEN_PORTRAIT_PRICE_ID,
 };
+
+/** PDFs a handbook buyer can add to the order on Stripe's checkout page. */
+const handbookExtras = ["screen_landscape", "screen_portrait"] as const;
 
 function isLocale(value: string | null | undefined): value is Locale {
   return locales.some((locale) => locale === value);
@@ -86,7 +91,15 @@ async function createCheckoutSession(
 
   const origin = request.nextUrl.origin;
 
-  return stripe.checkout.sessions.create({
+  const extras =
+    productType === "handbook"
+      ? handbookExtras.flatMap((extra) => {
+          const price = productPriceEnv[extra];
+          return price ? [{ extra, price }] : [];
+        })
+      : [];
+
+  const params: Stripe.Checkout.SessionCreateParams = {
     line_items: [{ price: priceId, quantity: 1 }],
     mode: "payment",
     locale: locale === "pt-BR" ? "pt-BR" : "en",
@@ -103,7 +116,29 @@ async function createCheckoutSession(
       "/success?session_id={CHECKOUT_SESSION_ID}",
     ),
     cancel_url: shopUrl(origin, locale, `/cancel?product=${productType}`),
-  });
+  };
+
+  if (extras.length === 0) return stripe.checkout.sessions.create(params);
+
+  try {
+    return await stripe.checkout.sessions.create({
+      ...params,
+      optional_items: extras.map(({ price }) => ({ price, quantity: 1 })),
+      metadata: {
+        ...params.metadata,
+        extras: serializeExtras(
+          Object.fromEntries(extras.map(({ extra, price }) => [price, extra])),
+        ),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) {
+      throw error;
+    }
+    // A misconfigured extra must not stop the handbook from being sold.
+    console.error("Checkout extras rejected, selling without them:", error);
+    return stripe.checkout.sessions.create(params);
+  }
 }
 
 export async function GET(request: NextRequest) {

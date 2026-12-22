@@ -82,10 +82,10 @@
   },
   "success": {
     "title": "Pagamento Confirmado!",
-    "ready": "Seu {product} está pronto. Use o botão abaixo para baixar a sua cópia pessoal.",
+    "ready": "{count, plural, one {Seu PDF está pronto} other {Seus PDFs estão prontos}}. Use {count, plural, one {o botão} other {os botões}} abaixo para baixar {count, plural, one {a sua cópia pessoal} other {as suas cópias pessoais}}.",
     "pending": "Seu pagamento foi confirmado, mas não conseguimos preparar o download agora. Atualize esta página em um minuto ou fale conosco se ele ainda não aparecer.",
     "thanks": "Obrigado pela sua compra! Seu pagamento foi concluído com sucesso.",
-    "download": "Baixar PDF",
+    "download": "Baixar {product}",
     "continueShopping": "Continuar Comprando",
     "productLabels": {
       "handbook": "handbook",
@@ -98,7 +98,8 @@
     "unknown": "Abra o link completo do e-mail do seu pedido ou fale conosco informando o e-mail usado na compra, e nós ajudamos você.",
     "processingTitle": "Pagamento em Processamento",
     "exploreCourses": "Conhecer os Cursos",
-    "contactSupport": "Falar com o Suporte"
+    "contactSupport": "Falar com o Suporte",
+    "incomplete": "Seu pagamento foi confirmado, mas um dos seus PDFs ainda não está pronto. Atualize esta página em um minuto ou fale conosco se ele ainda não aparecer."
   },
   "cancel": {
     "title": "Seu Pedido Não Foi Concluído",

@@ -82,10 +82,10 @@
   },
   "success": {
     "title": "Payment Successful!",
-    "ready": "Your {product} is ready. Use the button below to download your private copy.",
+    "ready": "{count, plural, one {Your PDF is} other {Your PDFs are}} ready. Use the {count, plural, one {button} other {buttons}} below to download your private {count, plural, one {copy} other {copies}}.",
     "pending": "Your payment went through, but we couldn't prepare your download just now. Refresh this page in a minute, or contact us if it still doesn't appear.",
     "thanks": "Thank you for your purchase! Your payment was completed successfully.",
-    "download": "Download PDF",
+    "download": "Download the {product}",
     "continueShopping": "Continue Shopping",
     "productLabels": {
       "handbook": "handbook",
@@ -98,7 +98,8 @@
     "unknown": "Open the full link from your order email, or contact us with the email address you used at checkout and we'll help.",
     "processingTitle": "Payment Processing",
     "exploreCourses": "Explore the Courses",
-    "contactSupport": "Contact Support"
+    "contactSupport": "Contact Support",
+    "incomplete": "Your payment went through, but one of your PDFs isn't ready yet. Refresh this page in a minute, or contact us if it still doesn't appear."
   },
   "cancel": {
     "title": "Your Order Isn't Finished",
