@@ -118,7 +118,7 @@
     },
     "accessPurchases": {
       "question": "Como acesso minhas compras?",
-      "answer": "O botão de download aparece logo após o pagamento. Também enviamos por e-mail um link para a página do seu pedido, para você baixar o PDF novamente quando precisar."
+      "answer": "O botão de download aparece logo após o pagamento. Também enviamos por e-mail um link para a página do seu pedido, para você baixar o PDF novamente quando precisar. Se um link de download antigo expirou, fale conosco e enviaremos um novo."
     },
     "sharingAccess": {
       "question": "Posso compartilhar meu acesso ao curso com colegas?",
