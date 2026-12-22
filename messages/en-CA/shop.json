@@ -94,6 +94,8 @@
     },
     "processing": "Your payment is still being processed. We'll email your download link as soon as it clears.",
     "processingCourse": "Your payment is still being processed. Your place is confirmed once it clears.",
+    "failedTitle": "Payment Didn't Go Through",
+    "failed": "Your payment didn't go through, so your order wasn't completed. You can order again from the shop, or contact us if you need help.",
     "unknownTitle": "We Couldn't Find Your Order",
     "unknown": "Open the full link from your order email, or contact us with the email address you used at checkout and we'll help.",
     "processingTitle": "Payment Processing",

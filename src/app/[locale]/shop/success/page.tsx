@@ -1,4 +1,4 @@
-import { CheckCircle, Clock, Download, Mail } from "lucide-react";
+import { CheckCircle, CircleX, Clock, Download, Mail } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type Stripe from "stripe";
@@ -34,6 +34,8 @@ type OrderState =
   | { status: "pending" }
   /** Ordered with a payment method that takes time to clear. */
   | { status: "processing"; isDownload: boolean }
+  /** Ordered with a payment method that takes time to clear, and it did not. */
+  | { status: "failed" }
   /** Paid for something that is not a download. */
   | { status: "thanks" }
   | { status: "unknown" };
@@ -41,13 +43,24 @@ type OrderState =
 /** Order pages are private to the buyer. */
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
+/** The session itself stays "unpaid" whether a payment is in flight or failed. */
+function hasPaymentFailed({ payment_intent }: Stripe.Checkout.Session) {
+  if (!payment_intent || typeof payment_intent === "string") return false;
+  return (
+    payment_intent.status === "requires_payment_method" ||
+    payment_intent.status === "canceled"
+  );
+}
+
 async function getOrderState(sessionId?: string): Promise<OrderState> {
   if (!sessionId || !stripeSecretKey) return { status: "unknown" };
 
   const stripe = createStripeClient(stripeSecretKey);
   let session: Stripe.Checkout.Session;
   try {
-    session = await stripe.checkout.sessions.retrieve(sessionId);
+    session = await stripe.checkout.sessions.retrieve(sessionId, {
+      expand: ["payment_intent"],
+    });
   } catch (error) {
     console.error("Failed to load Stripe success session:", error);
     return { status: "unknown" };
@@ -57,6 +70,7 @@ async function getOrderState(sessionId?: string): Promise<OrderState> {
 
   const isDownload = isDownloadableProductType(session.metadata?.productType);
   if (session.payment_status === "unpaid") {
+    if (hasPaymentFailed(session)) return { status: "failed" };
     return { status: "processing", isDownload };
   }
   if (!isDownload) return { status: "thanks" };
@@ -91,6 +105,7 @@ const icons = {
   thanks: CheckCircle,
   pending: CheckCircle,
   processing: Clock,
+  failed: CircleX,
   unknown: Mail,
 } as const;
 
@@ -99,6 +114,7 @@ const titleKeys = {
   thanks: "success.title",
   pending: "success.title",
   processing: "success.processingTitle",
+  failed: "success.failedTitle",
   unknown: "success.unknownTitle",
 } as const;
 
@@ -114,6 +130,7 @@ export default async function SuccessPage({
   const Icon = icons[order.status];
   const needsSupport =
     order.status === "pending" ||
+    order.status === "failed" ||
     order.status === "unknown" ||
     (order.status === "ready" && order.isIncomplete);
 
