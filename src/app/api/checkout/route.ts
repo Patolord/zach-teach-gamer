@@ -131,11 +131,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => ({}))) as {
+  const body = (await request.json().catch(() => null)) as {
     locale?: string;
     productType?: string;
-  };
-  const productType = body.productType ?? "handbook";
+  } | null;
+  const productType = body?.productType ?? "handbook";
 
   if (!isShopProductType(productType)) {
     return NextResponse.json({ error: "Unknown product" }, { status: 400 });
@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const locale = resolveCheckoutLocale(request, body.locale ?? null);
+    const locale = resolveCheckoutLocale(request, body?.locale ?? null);
     const session = await createCheckoutSession(request, productType, locale);
 
     return NextResponse.json({ url: session.url });

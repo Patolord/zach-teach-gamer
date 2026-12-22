@@ -31,7 +31,7 @@ type OrderState =
   /** Paid, but the download link could not be created. */
   | { status: "pending" }
   /** Ordered with a payment method that takes time to clear. */
-  | { status: "processing" }
+  | { status: "processing"; isDownload: boolean }
   /** Paid for something that is not a download. */
   | { status: "thanks" }
   | { status: "unknown" };
@@ -52,10 +52,13 @@ async function getOrderState(sessionId?: string): Promise<OrderState> {
   }
 
   if (session.status !== "complete") return { status: "unknown" };
-  if (session.payment_status === "unpaid") return { status: "processing" };
 
   const productType = session.metadata?.productType;
-  if (!isDownloadableProductType(productType)) return { status: "thanks" };
+  const isDownload = isDownloadableProductType(productType);
+  if (session.payment_status === "unpaid") {
+    return { status: "processing", isDownload };
+  }
+  if (!isDownload) return { status: "thanks" };
 
   try {
     const downloadUrl = await getProductDownloadUrl(productType);
@@ -117,7 +120,9 @@ export default async function SuccessPage({
               ? t("success.ready", {
                   product: t(`success.productLabels.${order.productType}`),
                 })
-              : t(`success.${order.status}`)}
+              : order.status === "processing" && !order.isDownload
+                ? t("success.processingCourse")
+                : t(`success.${order.status}`)}
           </p>
 
           <div className="pt-4 space-y-3">

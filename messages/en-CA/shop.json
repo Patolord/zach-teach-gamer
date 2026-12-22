@@ -93,6 +93,7 @@
       "screen_portrait": "portrait screen PDF"
     },
     "processing": "Your payment is still being processed. We'll email your download link as soon as it clears.",
+    "processingCourse": "Your payment is still being processed. Your place is confirmed once it clears.",
     "unknownTitle": "We Couldn't Find Your Order",
     "unknown": "Open the full link from your order email, or contact us with the email address you used at checkout and we'll help.",
     "processingTitle": "Payment Processing",

@@ -93,6 +93,7 @@
       "screen_portrait": "PDF do screen em retrato"
     },
     "processing": "Seu pagamento ainda está sendo processado. Enviaremos o link de download por e-mail assim que ele for confirmado.",
+    "processingCourse": "Seu pagamento ainda está sendo processado. Sua vaga será confirmada assim que ele for aprovado.",
     "unknownTitle": "Não Encontramos o Seu Pedido",
     "unknown": "Abra o link completo do e-mail do seu pedido ou fale conosco informando o e-mail usado na compra, e nós ajudamos você.",
     "processingTitle": "Pagamento em Processamento",
