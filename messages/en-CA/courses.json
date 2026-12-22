@@ -84,6 +84,11 @@
         "title": "Ready to Start Your Journey?",
         "description": "Join hundreds of educators who are transforming their classrooms through game-based learning.",
         "button": "Enroll in Intro to Multiverse"
+      },
+      "nextDates": {
+        "title": "Join the Next Level 1 Course",
+        "description": "Book a free 15-minute call to hear about the next in-person and online dates and find the right start for you.",
+        "button": "Ask About the Next Dates"
       }
     }
   },

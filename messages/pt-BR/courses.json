@@ -84,6 +84,11 @@
         "title": "Pronto para Começar sua Jornada?",
         "description": "Junte-se a centenas de educadores que estão transformando suas salas de aula por meio da aprendizagem baseada em jogos.",
         "button": "Inscreva-se na Introdução ao Multiverso"
+      },
+      "nextDates": {
+        "title": "Participe do Próximo Curso de Nível 1",
+        "description": "Agende uma conversa gratuita de 15 minutos para saber das próximas datas presenciais e online e encontrar o melhor começo para você.",
+        "button": "Consultar Próximas Datas"
       }
     }
   },

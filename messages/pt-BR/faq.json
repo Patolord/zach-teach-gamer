@@ -118,7 +118,7 @@
     },
     "accessPurchases": {
       "question": "Como acesso minhas compras?",
-      "answer": "Entre na sua conta e acesse “Meus Cursos” ou “Meus Downloads” no seu painel."
+      "answer": "O botão de download aparece logo após o pagamento. Também enviamos por e-mail um link para a página do seu pedido, para você baixar o PDF novamente quando precisar."
     },
     "sharingAccess": {
       "question": "Posso compartilhar meu acesso ao curso com colegas?",

@@ -1,5 +1,7 @@
-import { CheckCircle, Download } from "lucide-react";
+import { CheckCircle, Clock, Download, Mail } from "lucide-react";
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type Stripe from "stripe";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { LocaleParams } from "@/i18n/params";
@@ -20,51 +22,65 @@ type SuccessPageProps = {
   }>;
 };
 
-type SessionState = {
-  downloadUrl: string | null;
-  downloadableType: DownloadableProductType | null;
-  isDownloadablePurchase: boolean;
-};
-
-async function getSessionState(sessionId?: string): Promise<SessionState> {
-  if (!sessionId || !stripeSecretKey) {
-    return {
-      downloadUrl: null,
-      downloadableType: null,
-      isDownloadablePurchase: false,
-    };
-  }
-
-  const stripe = createStripeClient(stripeSecretKey);
-
-  try {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    const productType = session.metadata?.productType;
-    const isDownloadablePurchase = isDownloadableProductType(productType);
-    const isPaid = session.payment_status === "paid";
-
-    if (isDownloadablePurchase && isPaid) {
-      return {
-        downloadUrl: await getProductDownloadUrl(productType),
-        downloadableType: productType,
-        isDownloadablePurchase: true,
-      };
+type OrderState =
+  | {
+      status: "ready";
+      downloadUrl: string;
+      productType: DownloadableProductType;
     }
+  /** Paid, but the download link could not be created. */
+  | { status: "pending" }
+  /** Ordered with a payment method that takes time to clear. */
+  | { status: "processing" }
+  /** Paid for something that is not a download. */
+  | { status: "thanks" }
+  | { status: "unknown" };
 
-    return {
-      downloadUrl: null,
-      downloadableType: null,
-      isDownloadablePurchase,
-    };
+/** Order pages are private to the buyer. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+async function getOrderState(sessionId?: string): Promise<OrderState> {
+  if (!sessionId || !stripeSecretKey) return { status: "unknown" };
+
+  let session: Stripe.Checkout.Session;
+  try {
+    const stripe = createStripeClient(stripeSecretKey);
+    session = await stripe.checkout.sessions.retrieve(sessionId);
   } catch (error) {
     console.error("Failed to load Stripe success session:", error);
-    return {
-      downloadUrl: null,
-      downloadableType: null,
-      isDownloadablePurchase: false,
-    };
+    return { status: "unknown" };
+  }
+
+  if (session.status !== "complete") return { status: "unknown" };
+  if (session.payment_status === "unpaid") return { status: "processing" };
+
+  const productType = session.metadata?.productType;
+  if (!isDownloadableProductType(productType)) return { status: "thanks" };
+
+  try {
+    const downloadUrl = await getProductDownloadUrl(productType);
+    return { status: "ready", downloadUrl, productType };
+  } catch (error) {
+    console.error("Failed to create download link for paid order:", error);
+    return { status: "pending" };
   }
 }
+
+const icons = {
+  ready: CheckCircle,
+  thanks: CheckCircle,
+  pending: CheckCircle,
+  processing: Clock,
+  unknown: Mail,
+} as const;
+
+const titleKeys = {
+  ready: "success.title",
+  thanks: "success.title",
+  pending: "success.title",
+  processing: "success.processingTitle",
+  unknown: "success.unknownTitle",
+} as const;
 
 export default async function SuccessPage({
   params,
@@ -74,8 +90,9 @@ export default async function SuccessPage({
   setRequestLocale(locale);
   const t = await getTranslations("shop");
   const { session_id: sessionId } = await searchParams;
-  const { downloadUrl, downloadableType, isDownloadablePurchase } =
-    await getSessionState(sessionId);
+  const order = await getOrderState(sessionId);
+  const Icon = icons[order.status];
+  const needsSupport = order.status === "pending" || order.status === "unknown";
 
   return (
     <main className="relative min-h-screen flex items-center justify-center">
@@ -88,43 +105,54 @@ export default async function SuccessPage({
       <div className="relative z-10 text-center px-4 max-w-xl">
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-10 border border-white/20 space-y-6">
           <div className="w-20 h-20 mx-auto bg-amber-400/20 rounded-full flex items-center justify-center">
-            <CheckCircle className="w-10 h-10 text-amber-400" />
+            <Icon className="w-10 h-10 text-amber-400" />
           </div>
 
           <h1 className="text-3xl md:text-4xl font-bold text-white">
-            {t("success.title")}
+            {t(titleKeys[order.status])}
           </h1>
 
           <p className="text-white/80 text-lg">
-            {downloadUrl && downloadableType
+            {order.status === "ready"
               ? t("success.ready", {
-                  product: t(`success.productLabels.${downloadableType}`),
+                  product: t(`success.productLabels.${order.productType}`),
                 })
-              : isDownloadablePurchase
-                ? t("success.pending")
-                : t("success.thanks")}
+              : t(`success.${order.status}`)}
           </p>
 
           <div className="pt-4 space-y-3">
-            {downloadUrl && downloadableType ? (
+            {order.status === "ready" ? (
               <Button
                 size="lg"
                 className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
                 asChild
               >
-                <a href={downloadUrl} target="_blank" rel="noreferrer">
+                <a href={order.downloadUrl} target="_blank" rel="noreferrer">
                   <Download className="w-5 h-5 mr-2" />
                   {t("success.download")}
                 </a>
               </Button>
             ) : null}
 
+            {needsSupport ? (
+              <Button
+                size="lg"
+                className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                asChild
+              >
+                <Link href="/contact">{t("success.contactSupport")}</Link>
+              </Button>
+            ) : null}
+
             <Button
               size="lg"
-              className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+              variant="outline"
+              className="w-full border-white/30 text-white hover:bg-white/10 font-bold"
               asChild
             >
-              <Link href="/shop">{t("success.continueShopping")}</Link>
+              <Link href="/home#courses-section">
+                {t("success.exploreCourses")}
+              </Link>
             </Button>
 
             <Button
@@ -133,7 +161,7 @@ export default async function SuccessPage({
               className="w-full border-white/30 text-white hover:bg-white/10 font-bold"
               asChild
             >
-              <Link href="/home">{t("backToHome")}</Link>
+              <Link href="/shop">{t("success.continueShopping")}</Link>
             </Button>
           </div>
         </div>

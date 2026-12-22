@@ -10,6 +10,7 @@ import landing from "./landing.json";
 import map from "./map.json";
 import media from "./media.json";
 import notFound from "./notFound.json";
+import orderEmail from "./orderEmail.json";
 import partners from "./partners.json";
 import press from "./press.json";
 import shared from "./shared.json";
@@ -34,6 +35,7 @@ const messages = {
   shop,
   media,
   press,
+  orderEmail,
 };
 
 export default messages;

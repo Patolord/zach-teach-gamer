@@ -10,22 +10,19 @@ export type DownloadableProductType = (typeof downloadableProductTypes)[number];
 
 const downloadableProducts: Record<
   DownloadableProductType,
-  { blobPath: string | undefined; envName: string; label: string }
+  { blobPath: string | undefined; envName: string }
 > = {
   handbook: {
     blobPath: process.env.HANDBOOK_BLOB_PATH,
     envName: "HANDBOOK_BLOB_PATH",
-    label: "handbook",
   },
   screen_landscape: {
     blobPath: process.env.TG_SCREEN_LANDSCAPE_BLOB_PATH,
     envName: "TG_SCREEN_LANDSCAPE_BLOB_PATH",
-    label: "landscape screen PDF",
   },
   screen_portrait: {
     blobPath: process.env.TG_SCREEN_PORTRAIT_BLOB_PATH,
     envName: "TG_SCREEN_PORTRAIT_BLOB_PATH",
-    label: "portrait screen PDF",
   },
 };
 
@@ -35,12 +32,6 @@ export function isDownloadableProductType(
   return downloadableProductTypes.includes(
     productType as DownloadableProductType,
   );
-}
-
-export function getDownloadableProductLabel(
-  productType: DownloadableProductType,
-) {
-  return downloadableProducts[productType].label;
 }
 
 export async function getProductDownloadUrl(

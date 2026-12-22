@@ -6,11 +6,11 @@
     "badge": "Educational Resource",
     "title": "<accent>The Teacher-Gamer</accent> Handbook",
     "tagline": "Build literacy. Spark imagination. Empower learners. Transform classrooms into immersive adventures where students learn by playing, failing, and growing together.",
-    "formats": "Digital & Physical versions available",
-    "discountBadge": "19% OFF",
+    "formats": "Print edition from {price} on DriveThruRPG",
     "buyPdf": "Get The PDF — Instant Download",
-    "buyPdfNote": "Save 19% vs Physical Book — $29.99 CAD via Stripe — Instant Download",
-    "buyPhysical": "Buy Physical Book"
+    "buyPdfNote": "Secure checkout with Stripe. Download it right after payment.",
+    "buyPhysical": "Buy Physical Book",
+    "pdfEdition": "PDF edition"
   },
   "benefits": {
     "framework": {
@@ -83,7 +83,7 @@
   "success": {
     "title": "Payment Successful!",
     "ready": "Your {product} is ready. Use the button below to download your private copy.",
-    "pending": "We confirmed your purchase, but the download links are not ready yet. Please contact support if this does not resolve shortly.",
+    "pending": "Your payment went through, but we couldn't prepare your download just now. Refresh this page in a minute, or contact us if it still doesn't appear.",
     "thanks": "Thank you for your purchase! Your payment was completed successfully.",
     "download": "Download PDF",
     "continueShopping": "Continue Shopping",
@@ -91,12 +91,33 @@
       "handbook": "handbook",
       "screen_landscape": "landscape screen PDF",
       "screen_portrait": "portrait screen PDF"
-    }
+    },
+    "processing": "Your payment is still being processed. We'll email your download link as soon as it clears.",
+    "unknownTitle": "We Couldn't Find Your Order",
+    "unknown": "Open the full link from your order email, or contact us with the email address you used at checkout and we'll help.",
+    "processingTitle": "Payment Processing",
+    "exploreCourses": "Explore the Courses",
+    "contactSupport": "Contact Support"
   },
   "cancel": {
-    "title": "Payment Cancelled",
-    "description": "Your payment was cancelled. No charges have been made. If you experienced any issues, please contact our support team.",
-    "tryAgain": "Try Again",
-    "contactSupport": "Contact Support"
+    "title": "Your Order Isn't Finished",
+    "description": "You haven't been charged. You can go back to the checkout whenever you're ready, or contact us if something went wrong.",
+    "tryAgain": "Return to Checkout",
+    "contactSupport": "Contact Support",
+    "backToShop": "Back to the Shop"
+  },
+  "metadata": {
+    "title": "The Teacher-Gamer Handbook & Screens | Teacher Gamer Shop",
+    "description": "Get The Teacher-Gamer Handbook as an instant PDF download: 300 pages of lesson plans and strategies for teaching with tabletop role-playing games. Print editions and game screens too."
+  },
+  "notice": {
+    "error": "We couldn't open the checkout just now, and you have not been charged. Please try again, or <link>contact us</link> and we'll help you order.",
+    "closed": "Sign-ups for that workshop have closed. Book a free call below to hear about the next dates."
+  },
+  "nextCourse": {
+    "eyebrow": "Certificate Course",
+    "title": "Level 1 TG: Intro to the Multiverse",
+    "description": "Learn to run your own classroom role-playing sessions. Book a free 15-minute call to hear about the next in-person and online dates.",
+    "cta": "Ask About the Next Dates"
   }
 }

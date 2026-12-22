@@ -32,7 +32,9 @@ export default function FloatingBookingButton() {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!visible || pathname === "/") return null;
+  // Stay out of the way while someone is buying.
+  const isShopping = pathname === "/shop" || pathname.startsWith("/shop/");
+  if (!visible || pathname === "/" || isShopping) return null;
 
   if (minimized) {
     return (

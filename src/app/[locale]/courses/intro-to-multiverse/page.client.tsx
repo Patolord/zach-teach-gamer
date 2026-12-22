@@ -6,12 +6,22 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import {
   CAL_CONFIG,
+  getCalConfig,
   getCalUIConfig,
 } from "@/components/home/calendar/cal-config";
 import RandomTestimonialsGrid from "@/components/testimonials/RandomTestimonialsGrid";
 import { Button } from "@/components/ui/button";
+import { hasEventEnded } from "@/data/events";
 import { Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
+
+const isWorkshopOver = hasEventEnded("level1Workshop");
+
+const calProps = {
+  "data-cal-namespace": CAL_CONFIG.username,
+  "data-cal-link": CAL_CONFIG.username,
+  "data-cal-config": JSON.stringify(getCalConfig()),
+};
 
 const courseFeatures = [
   "fundamentals",
@@ -145,34 +155,63 @@ export default function IntroToMultiversePage() {
               <div className="relative flex flex-col md:flex-row items-center gap-8">
                 <div className="flex-1 text-center md:text-left">
                   <h3 className="text-2xl font-bold text-white mb-3">
-                    {t("intro.page.cta.title")}
+                    {isWorkshopOver
+                      ? t("intro.page.nextDates.title")
+                      : t("intro.page.cta.title")}
                   </h3>
                   <p className="text-white/70 mb-5 leading-relaxed">
-                    {t("intro.page.cta.description")}
+                    {isWorkshopOver
+                      ? t("intro.page.nextDates.description")
+                      : t("intro.page.cta.description")}
                   </p>
                   <div className="flex flex-wrap gap-4 justify-center md:justify-start text-sm text-white/60">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 text-course-intro" />
-                      {t("intro.page.cta.dates")}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-course-intro" />
-                      {t("intro.page.cta.time")}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-course-intro" />
-                      {t("intro.page.cta.location")}
-                    </span>
+                    {isWorkshopOver ? (
+                      <>
+                        <span className="flex items-center gap-1.5">
+                          <CheckCircle className="w-4 h-4 text-course-intro" />
+                          {t("common.noCommitment")}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-course-intro" />
+                          {t("common.fifteenMinuteCall")}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex items-center gap-1.5">
+                          <CheckCircle className="w-4 h-4 text-course-intro" />
+                          {t("intro.page.cta.dates")}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-course-intro" />
+                          {t("intro.page.cta.time")}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-course-intro" />
+                          {t("intro.page.cta.location")}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="shrink-0">
-                  <Button
-                    asChild
-                    size="lg"
-                    className="text-lg font-bold text-black px-10 py-6 bg-course-intro hover:scale-105 transition-transform"
-                  >
-                    <Link href="/shop">{t("common.enrollNow")}</Link>
-                  </Button>
+                  {isWorkshopOver ? (
+                    <Button
+                      size="lg"
+                      className="h-auto whitespace-normal text-lg font-bold text-black px-10 py-6 bg-course-intro hover:scale-105 transition-transform"
+                      {...calProps}
+                    >
+                      {t("intro.page.nextDates.button")}
+                    </Button>
+                  ) : (
+                    <Button
+                      asChild
+                      size="lg"
+                      className="text-lg font-bold text-black px-10 py-6 bg-course-intro hover:scale-105 transition-transform"
+                    >
+                      <Link href="/shop">{t("common.enrollNow")}</Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -264,13 +303,23 @@ export default function IntroToMultiversePage() {
               <p className="text-xl text-white/80 max-w-2xl mx-auto">
                 {t("intro.page.finalCta.description")}
               </p>
-              <Button
-                asChild
-                size="lg"
-                className="text-lg font-bold text-black px-12 py-6 bg-course-intro"
-              >
-                <Link href="/shop">{t("intro.page.finalCta.button")}</Link>
-              </Button>
+              {isWorkshopOver ? (
+                <Button
+                  size="lg"
+                  className="h-auto whitespace-normal text-lg font-bold text-black px-12 py-6 bg-course-intro"
+                  {...calProps}
+                >
+                  {t("intro.page.nextDates.button")}
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  size="lg"
+                  className="text-lg font-bold text-black px-12 py-6 bg-course-intro"
+                >
+                  <Link href="/shop">{t("intro.page.finalCta.button")}</Link>
+                </Button>
+              )}
             </div>
           </div>
         </div>

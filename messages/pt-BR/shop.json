@@ -6,11 +6,11 @@
     "badge": "Recurso Educacional",
     "title": "<accent>The Teacher-Gamer</accent> Handbook",
     "tagline": "Desenvolva o letramento. Desperte a imaginação. Empodere quem aprende. Transforme salas de aula em aventuras imersivas onde os estudantes aprendem jogando, errando e crescendo juntos.",
-    "formats": "Disponível em versão digital e física",
-    "discountBadge": "19% OFF",
+    "formats": "Edição impressa a partir de {price} na DriveThruRPG",
     "buyPdf": "Baixe o PDF — Download Imediato",
-    "buyPdfNote": "Economize 19% em relação ao livro físico — $29.99 CAD via Stripe — Download Imediato",
-    "buyPhysical": "Comprar Livro Físico"
+    "buyPdfNote": "Pagamento seguro com Stripe. Baixe logo após o pagamento.",
+    "buyPhysical": "Comprar Livro Físico",
+    "pdfEdition": "Edição em PDF"
   },
   "benefits": {
     "framework": {
@@ -83,7 +83,7 @@
   "success": {
     "title": "Pagamento Confirmado!",
     "ready": "Seu {product} está pronto. Use o botão abaixo para baixar a sua cópia pessoal.",
-    "pending": "Confirmamos a sua compra, mas os links de download ainda não estão prontos. Entre em contato com o suporte se isso não se resolver em breve.",
+    "pending": "Seu pagamento foi confirmado, mas não conseguimos preparar o download agora. Atualize esta página em um minuto ou fale conosco se ele ainda não aparecer.",
     "thanks": "Obrigado pela sua compra! Seu pagamento foi concluído com sucesso.",
     "download": "Baixar PDF",
     "continueShopping": "Continuar Comprando",
@@ -91,12 +91,33 @@
       "handbook": "handbook",
       "screen_landscape": "PDF do screen em paisagem",
       "screen_portrait": "PDF do screen em retrato"
-    }
+    },
+    "processing": "Seu pagamento ainda está sendo processado. Enviaremos o link de download por e-mail assim que ele for confirmado.",
+    "unknownTitle": "Não Encontramos o Seu Pedido",
+    "unknown": "Abra o link completo do e-mail do seu pedido ou fale conosco informando o e-mail usado na compra, e nós ajudamos você.",
+    "processingTitle": "Pagamento em Processamento",
+    "exploreCourses": "Conhecer os Cursos",
+    "contactSupport": "Falar com o Suporte"
   },
   "cancel": {
-    "title": "Pagamento Cancelado",
-    "description": "Seu pagamento foi cancelado. Nenhuma cobrança foi feita. Se você teve algum problema, entre em contato com a nossa equipe de suporte.",
-    "tryAgain": "Tentar Novamente",
-    "contactSupport": "Falar com o Suporte"
+    "title": "Seu Pedido Não Foi Concluído",
+    "description": "Nada foi cobrado. Você pode voltar ao pagamento quando quiser ou falar conosco se algo deu errado.",
+    "tryAgain": "Voltar ao Pagamento",
+    "contactSupport": "Falar com o Suporte",
+    "backToShop": "Voltar à Loja"
+  },
+  "metadata": {
+    "title": "The Teacher-Gamer Handbook e Screens | Loja Teacher Gamer",
+    "description": "Baixe na hora o The Teacher-Gamer Handbook em PDF: 300 páginas de planos de aula e estratégias para ensinar com RPG de mesa. Também em versão impressa e com screens de jogo."
+  },
+  "notice": {
+    "error": "Não conseguimos abrir o pagamento agora, e nada foi cobrado. Tente novamente ou <link>fale conosco</link> para concluirmos o seu pedido.",
+    "closed": "As inscrições para esse workshop já foram encerradas. Agende uma conversa gratuita abaixo para saber das próximas datas."
+  },
+  "nextCourse": {
+    "eyebrow": "Curso com Certificado",
+    "title": "TG Nível 1: Introdução ao Multiverso",
+    "description": "Aprenda a conduzir suas próprias sessões de RPG em sala de aula. Agende uma conversa gratuita de 15 minutos para saber das próximas datas presenciais e online.",
+    "cta": "Consultar Próximas Datas"
   }
 }
