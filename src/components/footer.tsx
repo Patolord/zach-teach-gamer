@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { brandLogoSrc } from "@/lib/brand-logo";
 
@@ -146,15 +146,6 @@ export default function Footer() {
   const t = useTranslations("footer");
   const locale = useLocale();
   const [openDoc, setOpenDoc] = useState<"terms" | "privacy" | null>(null);
-  const [visitorCount, setVisitorCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Increment and fetch visitor count
-    fetch("/api/visitor-count", { method: "POST" })
-      .then((res) => res.json())
-      .then((data) => setVisitorCount(data.count))
-      .catch(() => setVisitorCount(null));
-  }, []);
 
   return (
     <>
@@ -200,11 +191,6 @@ export default function Footer() {
                   {t("links.privacy")}
                 </button>
               </div>
-              {visitorCount !== null && (
-                <p className="text-xs text-gray-500">
-                  {t("visitors", { count: visitorCount })}
-                </p>
-              )}
             </div>
           </div>
         </div>
