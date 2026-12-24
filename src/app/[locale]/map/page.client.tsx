@@ -3,8 +3,7 @@
 import { ArrowLeft, Award, CalendarDays, Mail, MapPin, X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import type { SVGProps } from "react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import {
   ComposableMap,
   Geographies,
@@ -12,374 +11,354 @@ import {
   Marker,
   ZoomableGroup,
 } from "react-simple-maps";
-import { Instagram, Linkedin } from "@/components/ui/brand-icons";
+import { Discord, Instagram, Linkedin } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
+import {
+  type Teacher,
+  teacherLocations,
+  type Workshop,
+  workshopLocations,
+} from "@/data/map-locations";
 import { Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
 
 // GeoJSON URL for world map
 const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
-type ContactLinkType = "instagram" | "linkedin" | "discord" | "email";
-
-type ContactLink = {
-  type: ContactLinkType;
-  href: string;
+const contactIcons = {
+  discord: Discord,
+  instagram: Instagram,
+  linkedin: Linkedin,
+  email: Mail,
 };
 
-function DiscordIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
+const totalCertificates = teacherLocations.reduce(
+  (sum, teacher) => sum + teacher.certificates.length,
+  0,
+);
+
+/** A teacher or workshop pin; only one is hovered or selected at a time. */
+type Place =
+  | { type: "teacher"; item: Teacher }
+  | { type: "workshop"; item: Workshop };
+
+const placeStyles = {
+  teacher: {
+    text: "text-accent",
+    pin: "bg-accent",
+    tooltip: "border-accent/30",
+    modal: "from-dark border-accent/30",
+    chip: "bg-accent/15 border-accent/25",
+  },
+  workshop: {
+    text: "text-secondary",
+    pin: "bg-secondary",
+    tooltip: "border-secondary/40",
+    modal: "from-secondary/15 via-dark border-secondary/40",
+    chip: "bg-secondary/15 border-secondary/30",
+  },
+};
+
+function firstName(fullName: string) {
+  return fullName.replace(/^Dr\.\s+/, "").split(" ")[0];
+}
+
+function Tooltip({
+  type,
+  title,
+  place,
+  children,
+}: {
+  type: Place["type"];
+  title: string;
+  place: string;
+  children: ReactNode;
+}) {
+  const styles = placeStyles[type];
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      role="img"
-      aria-label="Discord"
-      {...props}
+    <div
+      className={`absolute top-24 right-4 md:right-8 bg-background/90 backdrop-blur-sm rounded-lg p-4 border pointer-events-none z-50 max-w-xs shadow-xl animate-in fade-in zoom-in-95 duration-200 ${styles.tooltip}`}
     >
-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-    </svg>
+      <p className={`font-semibold text-lg ${styles.text}`}>{title}</p>
+      <p className="text-lighter/90">{place}</p>
+      <p className="text-lighter/60 text-sm mt-1">{children}</p>
+    </div>
   );
 }
 
-function displayFirstName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts[0] === "Dr." && parts[1]) return parts[1];
-  return parts[0] ?? fullName;
+function PlaceModal({
+  type,
+  closeLabel,
+  onClose,
+  portrait,
+  children,
+}: {
+  type: Place["type"];
+  closeLabel: string;
+  onClose: () => void;
+  portrait: ReactNode;
+  children: ReactNode;
+}) {
+  const styles = placeStyles[type];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label={closeLabel}
+        className="absolute inset-0 bg-background/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div
+        className={`relative bg-linear-to-br to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border shadow-2xl animate-in zoom-in-95 duration-200 ${styles.modal}`}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
+        >
+          <X className="w-6 h-6" />
+        </button>
+        <div className="flex justify-center mb-6">
+          <div className="relative">
+            {portrait}
+            <div
+              className={`absolute -bottom-2 -right-2 rounded-full p-2 ${styles.pin}`}
+            >
+              <MapPin className="w-4 h-4 text-background" />
+            </div>
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 }
 
-function contactLinkIcon(
-  link: ContactLink,
-): typeof DiscordIcon | typeof Instagram | typeof Linkedin | typeof Mail {
-  switch (link.type) {
-    case "discord":
-      return DiscordIcon;
-    case "instagram":
-      return Instagram;
-    case "linkedin":
-      return Linkedin;
-    default:
-      return Mail;
-  }
+function DetailBox({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="bg-lighter/5 rounded-lg p-4">
+      <p className="text-lighter/50 text-sm mb-2">{label}</p>
+      {children}
+    </div>
+  );
 }
 
-type SpecialtyId =
-  | "teacherTraining"
-  | "curriculumDevelopment"
-  | "sel"
-  | "gbl"
-  | "pbl"
-  | "rpgFacilitation"
-  | "improvFacilitation"
-  | "narrativeDesign"
-  | "professionalDming"
-  | "communityBuilding"
-  | "corporateTraining"
-  | "keynoteSpeaking"
-  | "gameBasedLearning"
-  | "creativeStrategy"
-  | "publicSpeaking"
-  | "digitalMarketing"
-  | "copywriting"
-  | "translationEnPtBr"
-  | "martialArts"
-  | "humanCenteredDesign"
-  | "decentralizedLeadership"
-  | "translationEnPtBrEn"
-  | "lessonPlanDevelopment"
-  | "eventOrganising"
-  | "personalLogoFacilitation"
-  | "professor"
-  | "educationalLeadership"
-  | "skillAcquisition";
-
-type CertificateId =
-  | "bsDesign"
-  | "maEducation"
-  | "eslCertificate"
-  | "mindfulnessCertificate"
-  | "founderTeacherGamer"
-  | "authorHandbook"
-  | "coFounderDaVinci"
-  | "baMultimediaDesign"
-  | "targetTealCorporateFacilitation"
-  | "targetTealCultureHacking"
-  | "futureOfStorytelling"
-  | "businessExperienceTracksale"
-  | "humanizedMarketing"
-  | "tgIntroMultiverse"
-  | "tgLevel1"
-  | "baNursing"
-  | "tgIntroLevel1"
-  | "daVinciIntroLevel1"
-  | "nvcIntensive"
-  | "tgIntroLevel1Level2"
-  | "daVinciIntroLevel1Level2"
-  | "doctorateEducationalLeadership";
-
-interface TeacherProfile {
-  id: number;
-  name: string;
-  city: string;
-  country: string;
-  coordinates: [number, number];
-  specialties: SpecialtyId[];
-  certificates: CertificateId[];
-  avatar: string;
-  contactLinks: ContactLink[];
+function Chips({ type, labels }: { type: Place["type"]; labels: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {labels.map((label) => (
+        <li
+          key={label}
+          className={`text-xs font-medium text-lighter border rounded-full px-2.5 py-1 ${placeStyles[type].chip}`}
+        >
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-type WorkshopId = "columbusOh2026";
-type WorkshopHighlightId = "live" | "practice" | "method";
+function TeacherModal({
+  teacher,
+  onClose,
+}: {
+  teacher: Teacher;
+  onClose: () => void;
+}) {
+  const t = useTranslations("map");
+  return (
+    <PlaceModal
+      type="teacher"
+      closeLabel={t("teacherModal.closeAria")}
+      onClose={onClose}
+      portrait={
+        <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-accent/50 bg-lighter/90">
+          <Image
+            src={teacher.avatar}
+            alt={teacher.name}
+            width={96}
+            height={96}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      }
+    >
+      <div className="text-center mb-6">
+        <h2 className="text-2xl font-bold text-lighter mb-1">{teacher.name}</h2>
+        <p className="text-accent font-medium">
+          {teacher.city}, {teacher.country}
+        </p>
+      </div>
+      <div className="space-y-4">
+        <DetailBox label={t("teacherModal.specialties")}>
+          <Chips
+            type="teacher"
+            labels={teacher.specialties.map((id) => t(`specialties.${id}`))}
+          />
+        </DetailBox>
 
-interface WorkshopMarker {
-  id: WorkshopId;
-  city: string;
-  region: string;
-  country: string;
-  coordinates: [number, number];
-  highlights: WorkshopHighlightId[];
+        <DetailBox label={t("teacherModal.certificates")}>
+          <ul className="space-y-1.5">
+            {teacher.certificates.map((cert) => {
+              const label = t(`certificates.${cert}`);
+              const isTeacherGamer = label.startsWith("Teacher-Gamer");
+              return (
+                <li
+                  key={cert}
+                  className="flex items-start gap-2 text-sm font-medium text-lighter"
+                >
+                  <Award
+                    className={`w-4 h-4 shrink-0 mt-0.5 ${
+                      isTeacherGamer ? "text-accent" : "text-primary"
+                    }`}
+                  />
+                  <span className="flex-1">{label}</span>
+                  {isTeacherGamer && (
+                    <span className="shrink-0 text-[10px] uppercase tracking-wider font-bold bg-accent text-accent-foreground rounded-full px-2 py-0.5">
+                      {t("teacherModal.tgBadge")}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </DetailBox>
+      </div>
+      <div className="mt-6">
+        <p className="text-lighter/50 text-sm mb-3 text-center">
+          {t("teacherModal.connectWith", {
+            name: firstName(teacher.name),
+          })}
+        </p>
+        <ul className="flex items-center justify-center gap-3 flex-wrap">
+          {teacher.contactLinks.map((link) => {
+            const label = t(`contactLabels.${link.type}`);
+            const Icon = contactIcons[link.type];
+            const isEmail = link.type === "email";
+            return (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  target={isEmail ? undefined : "_blank"}
+                  rel={isEmail ? undefined : "noopener noreferrer"}
+                  aria-label={
+                    isEmail
+                      ? t("teacherModal.emailAria", {
+                          name: teacher.name,
+                        })
+                      : t("teacherModal.profileAria", {
+                          name: teacher.name,
+                          platform: label,
+                        })
+                  }
+                  title={label}
+                  className="group flex items-center justify-center w-11 h-11 rounded-full bg-lighter/5 border border-lighter/10 text-lighter/80 hover:text-background hover:bg-accent hover:border-accent transition-colors"
+                >
+                  <Icon className="w-5 h-5" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </PlaceModal>
+  );
 }
 
-const ZACH_MAP_AVATAR = "/teachers/zachary-reznichek.png";
+function WorkshopModal({
+  workshop,
+  onClose,
+}: {
+  workshop: Workshop;
+  onClose: () => void;
+}) {
+  const t = useTranslations("map");
+  return (
+    <PlaceModal
+      type="workshop"
+      closeLabel={t("workshopModal.closeAria")}
+      onClose={onClose}
+      portrait={
+        <div className="flex h-24 w-24 rotate-3 items-center justify-center rounded-2xl border-4 border-secondary/50 bg-secondary/15 shadow-[0_0_28px_rgba(255,159,67,0.22)]">
+          <CalendarDays className="h-11 w-11 text-secondary" />
+        </div>
+      }
+    >
+      <div className="text-center mb-6">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-secondary">
+          {t(`workshops.${workshop.id}.statusLabel`)}
+        </p>
+        <h2 className="text-2xl font-bold text-lighter mb-1">
+          {t(`workshops.${workshop.id}.title`)}
+        </h2>
+        <p className="text-secondary font-medium">
+          {workshop.city}, {workshop.region}, {workshop.country}
+        </p>
+        <p className="mt-2 text-sm font-semibold text-lighter/80">
+          {t(`workshops.${workshop.id}.dateLabel`)}
+        </p>
+      </div>
 
-const ZACH_CONTACT_LINKS: ContactLink[] = [
-  { type: "linkedin", href: "https://www.linkedin.com/in/zreznichek/" },
-  { type: "discord", href: "https://discord.gg/XxFWwRB4h" },
-  { type: "instagram", href: "https://www.instagram.com/teachergamerhandbook" },
-];
+      <div className="space-y-4">
+        <DetailBox label={t("workshopModal.details")}>
+          <p className="text-sm leading-relaxed text-lighter/80">
+            {t(`workshops.${workshop.id}.description`)}
+          </p>
+        </DetailBox>
 
-const zachSpecialties: SpecialtyId[] = [
-  "teacherTraining",
-  "curriculumDevelopment",
-  "sel",
-  "gbl",
-  "pbl",
-  "rpgFacilitation",
-  "improvFacilitation",
-  "narrativeDesign",
-  "professionalDming",
-  "communityBuilding",
-  "corporateTraining",
-  "keynoteSpeaking",
-];
+        <DetailBox label={t("workshopModal.expect")}>
+          <Chips
+            type="workshop"
+            labels={workshop.highlights.map((id) =>
+              t(`workshops.${workshop.id}.highlights.${id}`),
+            )}
+          />
+        </DetailBox>
+      </div>
 
-const zachCertificates: CertificateId[] = [
-  "bsDesign",
-  "maEducation",
-  "eslCertificate",
-  "mindfulnessCertificate",
-  "founderTeacherGamer",
-  "authorHandbook",
-  "coFounderDaVinci",
-];
-
-// Real Teacher Gamer locations (MAP roster)
-const teacherLocations: TeacherProfile[] = [
-  {
-    id: 1,
-    name: "Bruno Cobbi",
-    city: "São Paulo",
-    country: "Brazil",
-    coordinates: [-46.6333, -23.5505] as [number, number],
-    specialties: [
-      "gameBasedLearning",
-      "rpgFacilitation",
-      "narrativeDesign",
-      "professionalDming",
-      "creativeStrategy",
-      "communityBuilding",
-      "corporateTraining",
-      "publicSpeaking",
-      "digitalMarketing",
-      "copywriting",
-      "translationEnPtBr",
-      "martialArts",
-      "humanCenteredDesign",
-      "decentralizedLeadership",
-    ],
-    certificates: [
-      "baMultimediaDesign",
-      "targetTealCorporateFacilitation",
-      "targetTealCultureHacking",
-      "futureOfStorytelling",
-      "businessExperienceTracksale",
-      "humanizedMarketing",
-      "tgIntroMultiverse",
-      "tgLevel1",
-    ],
-    avatar: "/teachers/bruno-cobbi.jpg",
-    contactLinks: [
-      { type: "instagram", href: "https://www.instagram.com/brunocobbi/" },
-      { type: "linkedin", href: "https://www.linkedin.com/in/brunocobbi/" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Zachary Reznichek",
-    city: "Montreal",
-    country: "Canada",
-    coordinates: [-73.5673, 45.5017] as [number, number],
-    specialties: [...zachSpecialties],
-    certificates: [...zachCertificates],
-    avatar: ZACH_MAP_AVATAR,
-    contactLinks: [...ZACH_CONTACT_LINKS],
-  },
-  {
-    id: 3,
-    name: "Zachary Reznichek",
-    city: "Bayonne",
-    country: "France",
-    coordinates: [-1.4748, 43.4929] as [number, number],
-    specialties: [...zachSpecialties],
-    certificates: [...zachCertificates],
-    avatar: ZACH_MAP_AVATAR,
-    contactLinks: [...ZACH_CONTACT_LINKS],
-  },
-  {
-    id: 4,
-    name: "Zachary Reznichek",
-    city: "Los Angeles",
-    country: "USA",
-    coordinates: [-118.2437, 34.0522] as [number, number],
-    specialties: [...zachSpecialties],
-    certificates: [...zachCertificates],
-    avatar: ZACH_MAP_AVATAR,
-    contactLinks: [...ZACH_CONTACT_LINKS],
-  },
-  {
-    id: 5,
-    name: "Dennis Grillo de Albuquerque",
-    city: "Johnson City",
-    country: "USA",
-    coordinates: [-82.3534, 36.3134] as [number, number],
-    specialties: [
-      "gbl",
-      "pbl",
-      "rpgFacilitation",
-      "narrativeDesign",
-      "professionalDming",
-      "creativeStrategy",
-      "communityBuilding",
-      "corporateTraining",
-      "publicSpeaking",
-      "digitalMarketing",
-      "copywriting",
-      "translationEnPtBrEn",
-    ],
-    certificates: ["baNursing", "tgIntroLevel1", "daVinciIntroLevel1"],
-    avatar: "/teachers/dennis-grillo-de-albuquerque.png",
-    contactLinks: [
-      {
-        type: "linkedin",
-        href: "https://www.linkedin.com/in/dennis-grillo-de-albuquerque-2b06079b/",
-      },
-      { type: "discord", href: "https://discord.com/users/488381757821812796" },
-    ],
-  },
-  {
-    id: 6,
-    name: "Randy Ryes",
-    city: "Ubud",
-    country: "Indonesia",
-    coordinates: [115.2589, -8.5069] as [number, number],
-    specialties: [
-      "lessonPlanDevelopment",
-      "sel",
-      "gbl",
-      "pbl",
-      "rpgFacilitation",
-      "improvFacilitation",
-      "professionalDming",
-      "communityBuilding",
-      "eventOrganising",
-      "personalLogoFacilitation",
-    ],
-    certificates: [
-      "nvcIntensive",
-      "tgIntroLevel1Level2",
-      "daVinciIntroLevel1Level2",
-    ],
-    avatar: "/teachers/randy-ryes.png",
-    contactLinks: [
-      { type: "linkedin", href: "https://www.linkedin.com/in/randyryes/" },
-      { type: "instagram", href: "https://www.instagram.com/dnd_by.randys/" },
-    ],
-  },
-  {
-    id: 7,
-    name: "Dr. Kevin Jennings",
-    city: "Chickasha",
-    country: "USA",
-    coordinates: [-97.9364, 35.0526] as [number, number],
-    specialties: [
-      "professor",
-      "educationalLeadership",
-      "skillAcquisition",
-      "gameBasedLearning",
-    ],
-    certificates: ["doctorateEducationalLeadership"],
-    avatar: "/teachers/kevin-jennings.png",
-    contactLinks: [
-      { type: "email", href: "mailto:KJennigs1987@gmail.com" },
-      {
-        type: "linkedin",
-        href: "https://www.linkedin.com/in/kevin-jennings-edd-198209a5/",
-      },
-    ],
-  },
-];
-
-type Teacher = (typeof teacherLocations)[number];
-
-const mockWorkshopMarkers: WorkshopMarker[] = [
-  {
-    id: "columbusOh2026",
-    city: "Columbus",
-    region: "Ohio",
-    country: "USA",
-    coordinates: [-82.9988, 39.9612] as [number, number],
-    highlights: ["live", "practice", "method"],
-  },
-];
-
-type Workshop = (typeof mockWorkshopMarkers)[number];
-
-interface Particle {
-  id: string;
-  left: string;
-  top: string;
-  animationDelay: string;
-  animationDuration: string;
+      <Button
+        className="mt-6 w-full bg-secondary hover:bg-secondary/90 text-background font-semibold"
+        asChild
+      >
+        <Link href="/workshops">{t("workshopModal.viewWorkshops")}</Link>
+      </Button>
+    </PlaceModal>
+  );
 }
 
 export default function TeachersMapPage() {
   const t = useTranslations("map");
-  const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
-  const [hoveredTeacher, setHoveredTeacher] = useState<Teacher | null>(null);
-  const [selectedWorkshop, setSelectedWorkshop] = useState<Workshop | null>(
-    null,
-  );
-  const [hoveredWorkshop, setHoveredWorkshop] = useState<Workshop | null>(null);
-  const [particles, setParticles] = useState<Particle[]>([]);
+  const [selected, setSelected] = useState<Place | null>(null);
+  const [hovered, setHovered] = useState<Place | null>(null);
+  const [particles, setParticles] = useState<CSSProperties[]>([]);
 
   // Generate particles only on client to avoid hydration mismatch
   useEffect(() => {
-    const generatedParticles = [...Array(20)].map((_, index) => ({
-      id: `particle-${index}`,
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      animationDelay: `${Math.random() * 3}s`,
-      animationDuration: `${2 + Math.random() * 3}s`,
-    }));
-    setParticles(generatedParticles);
+    setParticles(
+      Array.from({ length: 20 }, () => ({
+        left: `${Math.random() * 100}%`,
+        top: `${Math.random() * 100}%`,
+        animationDelay: `${Math.random() * 3}s`,
+        animationDuration: `${2 + Math.random() * 3}s`,
+      })),
+    );
   }, []);
 
-  const totalTeachers = teacherLocations.length;
-  const totalCertificates = teacherLocations.reduce(
-    (acc, t) => acc + t.certificates.length,
-    0,
-  );
+  const isActive = (item: Place["item"]) =>
+    hovered?.item === item || selected?.item === item;
+
+  const markerProps = (place: Place) => ({
+    coordinates: place.item.coordinates,
+    onMouseEnter: () => setHovered(place),
+    onMouseLeave: () => setHovered(null),
+    onClick: () => setSelected(place),
+  });
 
   return (
     <main className="relative min-h-screen overflow-hidden text-lighter">
@@ -420,16 +399,7 @@ export default function TeachersMapPage() {
             {teacherLocations.map((teacher) => (
               <Marker
                 key={teacher.id}
-                coordinates={teacher.coordinates}
-                onMouseEnter={() => {
-                  setHoveredWorkshop(null);
-                  setHoveredTeacher(teacher);
-                }}
-                onMouseLeave={() => setHoveredTeacher(null)}
-                onClick={() => {
-                  setSelectedWorkshop(null);
-                  setSelectedTeacher(teacher);
-                }}
+                {...markerProps({ type: "teacher", item: teacher })}
               >
                 <g
                   transform="translate(-12, -24)"
@@ -451,8 +421,7 @@ export default function TeachersMapPage() {
                   <path
                     d="M12 0C7.58 0 4 3.58 4 8c0 5.5 8 16 8 16s8-10.5 8-16c0-4.42-3.58-8-8-8z"
                     fill={
-                      hoveredTeacher?.id === teacher.id ||
-                      selectedTeacher?.id === teacher.id
+                      isActive(teacher)
                         ? "var(--color-accent)"
                         : "var(--color-accent-dark)"
                     }
@@ -466,106 +435,81 @@ export default function TeachersMapPage() {
             ))}
 
             {/* Workshop Markers */}
-            {mockWorkshopMarkers.map((workshop) => {
-              const isWorkshopActive =
-                hoveredWorkshop?.id === workshop.id ||
-                selectedWorkshop?.id === workshop.id;
-
-              return (
-                <Marker
-                  key={workshop.id}
-                  coordinates={workshop.coordinates}
-                  onMouseEnter={() => {
-                    setHoveredTeacher(null);
-                    setHoveredWorkshop(workshop);
-                  }}
-                  onMouseLeave={() => setHoveredWorkshop(null)}
-                  onClick={() => {
-                    setSelectedTeacher(null);
-                    setSelectedWorkshop(workshop);
-                  }}
+            {workshopLocations.map((workshop) => (
+              <Marker
+                key={workshop.id}
+                {...markerProps({ type: "workshop", item: workshop })}
+              >
+                <g
+                  transform="translate(-14, -30)"
+                  style={{ cursor: "pointer" }}
                 >
-                  <g
-                    transform="translate(-14, -30)"
-                    style={{ cursor: "pointer" }}
-                  >
-                    <circle
-                      cx="14"
-                      cy="22"
-                      r="10"
-                      fill="none"
-                      stroke="var(--color-secondary)"
-                      strokeWidth="2"
-                      opacity="0.45"
-                      className="animate-ping"
-                      style={{ transformOrigin: "14px 22px" }}
-                    />
-                    <path
-                      d="M14 0 26 8v14L14 30 2 22V8z"
-                      fill={
-                        isWorkshopActive
-                          ? "var(--color-secondary)"
-                          : "var(--color-primary-light)"
-                      }
-                      stroke="var(--color-background)"
-                      strokeWidth="1"
-                    />
-                    <rect
-                      x="8"
-                      y="8"
-                      width="12"
-                      height="12"
-                      rx="2"
-                      fill="var(--color-background)"
-                      opacity="0.9"
-                    />
-                    <path
-                      d="M10 12h8M11 6v4M17 6v4M11 15h2M15 15h2"
-                      fill="none"
-                      stroke="var(--color-white)"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.4"
-                    />
-                  </g>
-                </Marker>
-              );
-            })}
+                  <circle
+                    cx="14"
+                    cy="22"
+                    r="10"
+                    fill="none"
+                    stroke="var(--color-secondary)"
+                    strokeWidth="2"
+                    opacity="0.45"
+                    className="animate-ping"
+                    style={{ transformOrigin: "14px 22px" }}
+                  />
+                  <path
+                    d="M14 0 26 8v14L14 30 2 22V8z"
+                    fill={
+                      isActive(workshop)
+                        ? "var(--color-secondary)"
+                        : "var(--color-primary-light)"
+                    }
+                    stroke="var(--color-background)"
+                    strokeWidth="1"
+                  />
+                  <rect
+                    x="8"
+                    y="8"
+                    width="12"
+                    height="12"
+                    rx="2"
+                    fill="var(--color-background)"
+                    opacity="0.9"
+                  />
+                  <path
+                    d="M10 12h8M11 6v4M17 6v4M11 15h2M15 15h2"
+                    fill="none"
+                    stroke="var(--color-white)"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.4"
+                  />
+                </g>
+              </Marker>
+            ))}
           </ZoomableGroup>
         </ComposableMap>
 
-        {/* Hover Tooltip (positioned absolute relative to screen) */}
-        {hoveredTeacher && !selectedTeacher && !selectedWorkshop && (
-          <div className="absolute top-24 right-4 md:right-8 bg-background/90 backdrop-blur-sm rounded-lg p-4 border border-accent/30 pointer-events-none z-50 max-w-xs shadow-xl animate-in fade-in zoom-in-95 duration-200">
-            <p className="text-accent font-semibold text-lg">
-              {hoveredTeacher.name}
-            </p>
-            <p className="text-lighter/90">
-              {hoveredTeacher.city}, {hoveredTeacher.country}
-            </p>
-            <p className="text-lighter/60 text-sm mt-1">
-              {hoveredTeacher.specialties
-                .slice(0, 2)
-                .map((item) => t(`specialties.${item}`))
-                .join(" • ")}
-              {hoveredTeacher.specialties.length > 2 &&
-                ` ${t("tooltip.more", { n: hoveredTeacher.specialties.length - 2 })}`}
-            </p>
-          </div>
+        {hovered?.type === "teacher" && !selected && (
+          <Tooltip
+            type="teacher"
+            title={hovered.item.name}
+            place={`${hovered.item.city}, ${hovered.item.country}`}
+          >
+            {hovered.item.specialties
+              .slice(0, 2)
+              .map((id) => t(`specialties.${id}`))
+              .join(" • ")}
+            {hovered.item.specialties.length > 2 &&
+              ` ${t("tooltip.more", { n: hovered.item.specialties.length - 2 })}`}
+          </Tooltip>
         )}
-
-        {hoveredWorkshop && !selectedTeacher && !selectedWorkshop && (
-          <div className="absolute top-24 right-4 md:right-8 bg-background/90 backdrop-blur-sm rounded-lg p-4 border border-secondary/40 pointer-events-none z-50 max-w-xs shadow-xl animate-in fade-in zoom-in-95 duration-200">
-            <p className="text-secondary font-semibold text-lg">
-              {t(`workshops.${hoveredWorkshop.id}.title`)}
-            </p>
-            <p className="text-lighter/90">
-              {hoveredWorkshop.city}, {hoveredWorkshop.region}
-            </p>
-            <p className="text-lighter/60 text-sm mt-1">
-              {t(`workshops.${hoveredWorkshop.id}.dateLabel`)}
-            </p>
-          </div>
+        {hovered?.type === "workshop" && !selected && (
+          <Tooltip
+            type="workshop"
+            title={t(`workshops.${hovered.item.id}.title`)}
+            place={`${hovered.item.city}, ${hovered.item.region}`}
+          >
+            {t(`workshops.${hovered.item.id}.dateLabel`)}
+          </Tooltip>
         )}
 
         {/* Map Legend */}
@@ -590,16 +534,11 @@ export default function TeachersMapPage() {
 
       {/* Animated background particles (on top of map for depth) */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-1">
-        {particles.map((particle) => (
+        {particles.map((style) => (
           <div
-            key={particle.id}
+            key={`${style.left} ${style.top}`}
             className="absolute w-1 h-1 bg-accent/30 rounded-full animate-pulse"
-            style={{
-              left: particle.left,
-              top: particle.top,
-              animationDelay: particle.animationDelay,
-              animationDuration: particle.animationDuration,
-            }}
+            style={style}
           />
         ))}
       </div>
@@ -636,7 +575,7 @@ export default function TeachersMapPage() {
                 </p>
                 <div className="flex items-center gap-1.5">
                   <span className="text-xl font-bold text-accent">
-                    {totalTeachers}
+                    {teacherLocations.length}
                   </span>
                   <MapPin className="w-3.5 h-3.5 text-accent/70" />
                 </div>
@@ -677,227 +616,17 @@ export default function TeachersMapPage() {
         </div>
       </div>
 
-      {/* Selected Teacher Modal */}
-      {selectedTeacher && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label={t("teacherModal.closeAria")}
-            className="absolute inset-0 bg-background/60 backdrop-blur-sm"
-            onClick={() => setSelectedTeacher(null)}
-          />
-          <div className="relative bg-linear-to-br from-dark to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-accent/30 shadow-2xl animate-in zoom-in-95 duration-200">
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={() => setSelectedTeacher(null)}
-              className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
-
-            {/* Avatar */}
-            <div className="flex justify-center mb-6">
-              <div className="relative">
-                <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-accent/50 bg-lighter/90">
-                  <Image
-                    src={selectedTeacher.avatar}
-                    alt={selectedTeacher.name}
-                    width={96}
-                    height={96}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="absolute -bottom-2 -right-2 bg-accent rounded-full p-2">
-                  <MapPin className="w-4 h-4 text-background" />
-                </div>
-              </div>
-            </div>
-
-            {/* Teacher Info */}
-            <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-lighter mb-1">
-                {selectedTeacher.name}
-              </h2>
-              <p className="text-accent font-medium">
-                {selectedTeacher.city}, {selectedTeacher.country}
-              </p>
-            </div>
-
-            {/* Details */}
-            <div className="space-y-4">
-              <div className="bg-lighter/5 rounded-lg p-4">
-                <p className="text-lighter/50 text-sm mb-2">
-                  {t("teacherModal.specialties")}
-                </p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {selectedTeacher.specialties.map((item) => (
-                    <li
-                      key={item}
-                      className="text-xs font-medium text-lighter bg-accent/15 border border-accent/25 rounded-full px-2.5 py-1"
-                    >
-                      {t(`specialties.${item}`)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-lighter/5 rounded-lg p-4">
-                <p className="text-lighter/50 text-sm mb-2">
-                  {t("teacherModal.certificates")}
-                </p>
-                <ul className="space-y-1.5">
-                  {selectedTeacher.certificates.map((cert) => {
-                    const label = t(`certificates.${cert}`);
-                    const isTeacherGamer = label.startsWith("Teacher-Gamer");
-                    return (
-                      <li
-                        key={cert}
-                        className="flex items-start gap-2 text-sm font-medium text-lighter"
-                      >
-                        <Award
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            isTeacherGamer ? "text-accent" : "text-primary"
-                          }`}
-                        />
-                        <span className="flex-1">{label}</span>
-                        {isTeacherGamer && (
-                          <span className="shrink-0 text-[10px] uppercase tracking-wider font-bold bg-accent text-accent-foreground rounded-full px-2 py-0.5">
-                            {t("teacherModal.tgBadge")}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
-
-            {/* Contact links */}
-            <div className="mt-6">
-              <p className="text-lighter/50 text-sm mb-3 text-center">
-                {t("teacherModal.connectWith", {
-                  name: displayFirstName(selectedTeacher.name),
-                })}
-              </p>
-              <ul className="flex items-center justify-center gap-3 flex-wrap">
-                {selectedTeacher.contactLinks.map((link) => {
-                  const label = t(`contactLabels.${link.type}`);
-                  const Icon = contactLinkIcon(link);
-                  const isEmail = link.type === "email";
-                  return (
-                    <li key={`${link.type}-${link.href}`}>
-                      <a
-                        href={link.href}
-                        {...(isEmail
-                          ? {}
-                          : { target: "_blank", rel: "noopener noreferrer" })}
-                        aria-label={
-                          isEmail
-                            ? t("teacherModal.emailAria", {
-                                name: selectedTeacher.name,
-                              })
-                            : t("teacherModal.profileAria", {
-                                name: selectedTeacher.name,
-                                platform: label,
-                              })
-                        }
-                        title={label}
-                        className="group flex items-center justify-center w-11 h-11 rounded-full bg-lighter/5 border border-lighter/10 text-lighter/80 hover:text-background hover:bg-accent hover:border-accent transition-colors"
-                      >
-                        <Icon className="w-5 h-5" />
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-        </div>
+      {selected?.type === "teacher" && (
+        <TeacherModal
+          teacher={selected.item}
+          onClose={() => setSelected(null)}
+        />
       )}
-
-      {/* Selected Workshop Modal */}
-      {selectedWorkshop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label={t("workshopModal.closeAria")}
-            className="absolute inset-0 bg-background/60 backdrop-blur-sm"
-            onClick={() => setSelectedWorkshop(null)}
-          />
-          <div className="relative bg-linear-to-br from-secondary/15 via-dark to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-secondary/40 shadow-2xl animate-in zoom-in-95 duration-200">
-            <button
-              type="button"
-              onClick={() => setSelectedWorkshop(null)}
-              className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
-
-            <div className="flex justify-center mb-6">
-              <div className="relative">
-                <div className="flex h-24 w-24 rotate-3 items-center justify-center rounded-2xl border-4 border-secondary/50 bg-secondary/15 shadow-[0_0_28px_rgba(255,159,67,0.22)]">
-                  <CalendarDays className="h-11 w-11 text-secondary" />
-                </div>
-                <div className="absolute -bottom-2 -right-2 bg-secondary rounded-full p-2">
-                  <MapPin className="w-4 h-4 text-background" />
-                </div>
-              </div>
-            </div>
-
-            <div className="text-center mb-6">
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-secondary">
-                {t(`workshops.${selectedWorkshop.id}.statusLabel`)}
-              </p>
-              <h2 className="text-2xl font-bold text-lighter mb-1">
-                {t(`workshops.${selectedWorkshop.id}.title`)}
-              </h2>
-              <p className="text-secondary font-medium">
-                {selectedWorkshop.city}, {selectedWorkshop.region},{" "}
-                {selectedWorkshop.country}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-lighter/80">
-                {t(`workshops.${selectedWorkshop.id}.dateLabel`)}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <div className="bg-lighter/5 rounded-lg p-4">
-                <p className="text-lighter/50 text-sm mb-2">
-                  {t("workshopModal.details")}
-                </p>
-                <p className="text-sm leading-relaxed text-lighter/80">
-                  {t(`workshops.${selectedWorkshop.id}.description`)}
-                </p>
-              </div>
-
-              <div className="bg-lighter/5 rounded-lg p-4">
-                <p className="text-lighter/50 text-sm mb-2">
-                  {t("workshopModal.expect")}
-                </p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {selectedWorkshop.highlights.map((highlight) => (
-                    <li
-                      key={highlight}
-                      className="text-xs font-medium text-lighter bg-secondary/15 border border-secondary/30 rounded-full px-2.5 py-1"
-                    >
-                      {t(
-                        `workshops.${selectedWorkshop.id}.highlights.${highlight}`,
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <Button
-              className="mt-6 w-full bg-secondary hover:bg-secondary/90 text-background font-semibold"
-              asChild
-            >
-              <Link href="/workshops">{t("workshopModal.viewWorkshops")}</Link>
-            </Button>
-          </div>
-        </div>
+      {selected?.type === "workshop" && (
+        <WorkshopModal
+          workshop={selected.item}
+          onClose={() => setSelected(null)}
+        />
       )}
     </main>
   );

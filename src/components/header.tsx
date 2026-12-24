@@ -1,29 +1,14 @@
 "use client";
 
 import { ChevronDown, Menu, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { type Messages, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import LocaleToggle from "@/components/shared/LocaleToggle";
 import { Link, usePathname } from "@/i18n/navigation";
 
-type NavKey =
-  | "home"
-  | "about"
-  | "training"
-  | "calendar"
-  | "workshops"
-  | "partners"
-  | "map"
-  | "media"
-  | "press"
-  | "shop"
-  | "faq";
+type MenuLink = { key: keyof Messages["header"]["nav"]; href: string };
 
-type MenuItem =
-  | { key: NavKey; href: string; children?: never }
-  | { key: NavKey; href?: never; children: { key: NavKey; href: string }[] };
-
-const menu: MenuItem[] = [
+const menu = [
   { key: "home", href: "/home" },
   { key: "about", href: "/about" },
   { key: "training", href: "/home#courses-section" },
@@ -40,22 +25,27 @@ const menu: MenuItem[] = [
   },
   { key: "shop", href: "/shop" },
   { key: "faq", href: "/faq" },
-];
+] as const;
+
+/** The mobile menu lists every page, with dropdown entries inline. */
+const mobileMenu = menu.flatMap<MenuLink>((item) =>
+  "children" in item ? [...item.children] : [item],
+);
+
+const menuLinkClass =
+  "block px-4 py-2.5 text-gray-800 hover:bg-gray-100 transition-colors text-sm font-medium";
 
 export function Header() {
   const t = useTranslations("header");
   const [isOpen, setIsOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
-        setOpenDropdown(null);
+      if (!dropdownRef.current?.contains(e.target as Node)) {
+        setDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -71,14 +61,11 @@ export function Header() {
 
       if (pathname === path || (pathname === "/" && path === "/home")) {
         e.preventDefault();
-        const element = document.getElementById(hash);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth" });
-        }
+        document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
         setIsOpen(false);
       }
     }
-    setOpenDropdown(null);
+    setDropdownOpen(false);
   };
 
   return (
@@ -105,28 +92,26 @@ export function Header() {
       <div className="hidden md:flex h-10 items-center px-2 bg-white rounded-full border border-gray-200 shadow-lg">
         <div className="flex items-center" ref={dropdownRef}>
           {menu.map((item) =>
-            item.children ? (
+            "children" in item ? (
               <div key={item.key} className="relative">
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpenDropdown(openDropdown === item.key ? null : item.key)
-                  }
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
                   className="hover:bg-gray-100 rounded-full px-3 py-1 text-sm text-gray-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
                   {t(`nav.${item.key}`)}
                   <ChevronDown
-                    className={`w-3 h-3 transition-transform ${openDropdown === item.key ? "rotate-180" : ""}`}
+                    className={`w-3 h-3 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
                   />
                 </button>
-                {openDropdown === item.key && (
+                {dropdownOpen && (
                   <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-36 bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden">
                     {item.children.map((child) => (
                       <Link
                         key={child.href}
                         href={child.href}
                         onClick={(e) => handleNavClick(e, child.href)}
-                        className="block px-4 py-2.5 text-gray-800 hover:bg-gray-100 transition-colors text-sm font-medium"
+                        className={menuLinkClass}
                       >
                         {t(`nav.${child.key}`)}
                       </Link>
@@ -152,35 +137,19 @@ export function Header() {
       {isOpen && (
         <div className="absolute top-14 right-3 w-48 md:hidden bg-white/95 backdrop-blur-sm rounded-xl border border-gray-200 shadow-xl overflow-hidden">
           <nav className="py-1">
-            {menu.map((item) =>
-              item.children ? (
-                item.children.map((child) => (
-                  <Link
-                    key={child.href}
-                    href={child.href}
-                    onClick={(e) => {
-                      handleNavClick(e, child.href);
-                      setIsOpen(false);
-                    }}
-                    className="block px-4 py-2.5 text-gray-800 hover:bg-gray-100 transition-colors text-sm font-medium"
-                  >
-                    {t(`nav.${child.key}`)}
-                  </Link>
-                ))
-              ) : (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={(e) => {
-                    handleNavClick(e, item.href);
-                    setIsOpen(false);
-                  }}
-                  className="block px-4 py-2.5 text-gray-800 hover:bg-gray-100 transition-colors text-sm font-medium"
-                >
-                  {t(`nav.${item.key}`)}
-                </Link>
-              ),
-            )}
+            {mobileMenu.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  handleNavClick(e, item.href);
+                  setIsOpen(false);
+                }}
+                className={menuLinkClass}
+              >
+                {t(`nav.${item.key}`)}
+              </Link>
+            ))}
           </nav>
         </div>
       )}

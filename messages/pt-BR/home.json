@@ -25,20 +25,7 @@
     },
     "framework": "Uma estrutura completa para levar o poder do RPG para a educação.",
     "cta": "Adquira o Handbook",
-    "shopNow": "COMPRE AGORA",
     "cardLabel": "Cartão da seção da loja"
-  },
-  "socialProof": {
-    "avatarAlt": "Usuário {n}",
-    "text": "<strong>Mais de 1.000</strong> famílias confiam em nós para um brincar seguro e educativo"
-  },
-  "nav": {
-    "courses": "Cursos",
-    "calendar": "Calendário",
-    "shop": "Loja",
-    "contact": "Contato",
-    "training": "Formação",
-    "shopNow": "Compre Agora"
   },
   "testimonials": {
     "title": "Depoimentos",

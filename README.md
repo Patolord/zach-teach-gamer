@@ -33,8 +33,8 @@ powered by [`next-intl`](https://next-intl.dev).
 - Use `Link`, `useRouter`, `usePathname` and `redirect` from `@/i18n/navigation` instead of
   `next/link` / `next/navigation` so internal links keep the current language.
 - Pages live under `src/app/[locale]/`. A page written as a client component is named
-  `page.client.tsx` with a thin server `page.tsx` that calls `setRequestLocale` so it can be
-  prerendered; server pages call `setRequestLocale` themselves.
+  `page.client.tsx` with a server `page.tsx` that wraps it in `localizedPage([...namespaces], Page)`
+  (`src/i18n/localizedPage.tsx`) so it can be prerendered; server pages call `setRequestLocale` themselves.
 - The 🇨🇦 / 🇧🇷 toggle in the header (and on the intro page) navigates to the same page in the
   other language. Each locale also swaps the brand theme: the root layout sets
   `<html lang data-locale>`, and `src/app/[locale]/globals.css` overrides the `--primary*`

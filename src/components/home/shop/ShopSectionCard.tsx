@@ -1,130 +1,66 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type React from "react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { MEDIA } from "@/lib/media";
 
-interface ShopSectionCardProps {
-  width?: number;
-  height?: number;
-  image?: string;
-  children?: ReactNode;
-}
+const lerp = (from: number, to: number, amount: number) =>
+  (1 - amount) * from + amount * to;
 
-const ShopSectionCard: React.FC<ShopSectionCardProps> = ({
-  width = 300,
-  height = 400,
-  image = MEDIA.assets.bookCover,
-  children,
-}) => {
+/** Softens movement past 50px so the cover never drifts far from its slot. */
+const softClamp = (value: number) => {
+  const limit = 50;
+  if (Math.abs(value) <= limit) return value;
+  const edge = Math.sign(value) * limit;
+  return edge + (value - edge) * 0.2;
+};
+
+/** Handbook cover that tilts and ripples after the mouse. */
+export default function ShopSectionCard() {
   const t = useTranslations("home.handbook");
-  const svgRef = useRef<HTMLDivElement | null>(null);
-  const displacementMapRef = useRef<SVGFEDisplacementMapElement | null>(null);
-  const cursor = useRef<{ x: number; y: number }>({
-    x: typeof window !== "undefined" ? window.innerWidth / 2 : 0,
-    y: typeof window !== "undefined" ? window.innerHeight / 2 : 0,
-  });
-  const cachedCursor = useRef<{ x: number; y: number }>({ ...cursor.current });
-  const winsize = useRef<{ width: number; height: number }>({
-    width: typeof window !== "undefined" ? window.innerWidth : 0,
-    height: typeof window !== "undefined" ? window.innerHeight : 0,
-  });
+  const cardRef = useRef<HTMLDivElement>(null);
+  const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
 
   useEffect(() => {
-    const lerp = (a: number, b: number, n: number): number =>
-      (1 - n) * a + n * b;
-    const map = (
-      x: number,
-      a: number,
-      b: number,
-      c: number,
-      d: number,
-    ): number => ((x - a) * (d - c)) / (b - a) + c;
-    const distance = (x1: number, x2: number, y1: number, y2: number): number =>
-      Math.hypot(x1 - x2, y1 - y2);
-
-    const handleResize = (): void => {
-      winsize.current = {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      };
-    };
-
-    const handleMouseMove = (ev: MouseEvent): void => {
-      cursor.current = { x: ev.clientX, y: ev.clientY };
-    };
-
+    const card = cardRef.current;
     // The effect only reacts to a mouse, so skip the per-frame loop entirely
     // on touch devices and for people who prefer reduced motion.
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!canHover.matches || reducedMotion.matches) return;
+    if (!card || !canHover.matches || reducedMotion.matches) return;
 
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("mousemove", handleMouseMove);
-
-    const imgValues = {
-      imgTransforms: { x: 0, y: 0, rz: 0 },
-      displacementScale: 0,
-    };
-
+    let cursor = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let lastCursor = cursor;
+    let x = 0;
+    let y = 0;
+    let rotation = 0;
+    let ripple = 0;
     let frameId: number | null = null;
     let isVisible = true;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      cursor = { x: e.clientX, y: e.clientY };
+    };
 
     const render = () => {
       frameId = null;
       if (!isVisible) return;
-      let targetX = lerp(
-        imgValues.imgTransforms.x,
-        map(cursor.current.x, 0, winsize.current.width, -120, 120),
-        0.1,
+
+      // -1 at the left/top edge of the window, 1 at the right/bottom edge
+      const offsetX = (cursor.x / window.innerWidth) * 2 - 1;
+      const offsetY = (cursor.y / window.innerHeight) * 2 - 1;
+      x = softClamp(lerp(x, offsetX * 120, 0.1));
+      y = softClamp(lerp(y, offsetY * 120, 0.1));
+      rotation = lerp(rotation, offsetX * 10, 0.1);
+      card.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotation}deg)`;
+
+      const travelled = Math.hypot(
+        cursor.x - lastCursor.x,
+        cursor.y - lastCursor.y,
       );
-      let targetY = lerp(
-        imgValues.imgTransforms.y,
-        map(cursor.current.y, 0, winsize.current.height, -120, 120),
-        0.1,
-      );
-      const targetRz = lerp(
-        imgValues.imgTransforms.rz,
-        map(cursor.current.x, 0, winsize.current.width, -10, 10),
-        0.1,
-      );
-
-      const bound = 50;
-      if (targetX > bound) targetX = bound + (targetX - bound) * 0.2;
-      if (targetX < -bound) targetX = -bound + (targetX + bound) * 0.2;
-      if (targetY > bound) targetY = bound + (targetY - bound) * 0.2;
-      if (targetY < -bound) targetY = -bound + (targetY + bound) * 0.2;
-
-      imgValues.imgTransforms.x = targetX;
-      imgValues.imgTransforms.y = targetY;
-      imgValues.imgTransforms.rz = targetRz;
-
-      if (svgRef.current) {
-        svgRef.current.style.transform = `translate3d(${imgValues.imgTransforms.x}px, ${imgValues.imgTransforms.y}px, 0) rotate(${imgValues.imgTransforms.rz}deg)`;
-      }
-
-      const cursorTravelledDistance = distance(
-        cachedCursor.current.x,
-        cursor.current.x,
-        cachedCursor.current.y,
-        cursor.current.y,
-      );
-      imgValues.displacementScale = lerp(
-        imgValues.displacementScale,
-        map(cursorTravelledDistance, 0, 200, 0, 400),
-        0.06,
-      );
-
-      if (displacementMapRef.current) {
-        displacementMapRef.current.setAttribute(
-          "scale",
-          String(imgValues.displacementScale),
-        );
-      }
-
-      cachedCursor.current = { ...cursor.current };
+      ripple = lerp(ripple, travelled * 2, 0.06);
+      displacementRef.current?.setAttribute("scale", String(ripple));
+      lastCursor = cursor;
 
       frameId = requestAnimationFrame(render);
     };
@@ -136,22 +72,18 @@ const ShopSectionCard: React.FC<ShopSectionCardProps> = ({
         frameId = requestAnimationFrame(render);
       }
     });
-    if (svgRef.current) observer.observe(svgRef.current);
+    observer.observe(card);
+    window.addEventListener("mousemove", handleMouseMove);
 
     return () => {
       observer.disconnect();
       if (frameId !== null) cancelAnimationFrame(frameId);
-      window.removeEventListener("resize", handleResize);
       window.removeEventListener("mousemove", handleMouseMove);
     };
   }, []);
 
   return (
-    <div
-      ref={svgRef}
-      className="relative"
-      style={{ width: `${width}px`, height: `${height}px` }}
-    >
+    <div ref={cardRef} className="relative w-[300px] h-[400px]">
       <svg
         viewBox="-60 -75 720 900"
         preserveAspectRatio="xMidYMid slice"
@@ -170,12 +102,12 @@ const ShopSectionCard: React.FC<ShopSectionCardProps> = ({
             y="0%"
             width="100%"
             height="100%"
-            result="turbulence1"
+            result="turbulence"
           />
           <feDisplacementMap
-            ref={displacementMapRef}
+            ref={displacementRef}
             in="SourceGraphic"
-            in2="turbulence1"
+            in2="turbulence"
             scale="0"
             xChannelSelector="R"
             yChannelSelector="B"
@@ -183,26 +115,16 @@ const ShopSectionCard: React.FC<ShopSectionCardProps> = ({
             y="0%"
             width="100%"
             height="100%"
-            result="displacementMap3"
           />
         </filter>
-        <g>
-          <image
-            href={image}
-            x="0"
-            y="0"
-            width="600"
-            height="750"
-            filter="url(#imgFilter)"
-            preserveAspectRatio="xMidYMid slice"
-          />
-        </g>
+        <image
+          href={MEDIA.assets.bookCover}
+          width="600"
+          height="750"
+          filter="url(#imgFilter)"
+          preserveAspectRatio="xMidYMid slice"
+        />
       </svg>
-      <div className="absolute bottom-[1.2em] left-[1em] tracking-[-0.5px] font-black text-[2.5rem] leading-[1.5em] first-line:text-[6rem]">
-        {children}
-      </div>
     </div>
   );
-};
-
-export default ShopSectionCard;
+}
