@@ -12,5 +12,3 @@ export const workshopPosters = [
     height: 1600,
   },
 ] as const;
-
-export type WorkshopPosterId = (typeof workshopPosters)[number]["id"];

@@ -1,22 +1,16 @@
 "use client";
 
-import Cal, { getCalApi } from "@calcom/embed-react";
-import { useEffect } from "react";
-import { CAL_CONFIG, getCalConfig, getCalUIConfig } from "./cal-config";
+import Cal from "@calcom/embed-react";
+import { CAL_CONFIG, getCalConfig, useCalEmbed } from "./cal-config";
 
 export default function Calendar() {
-  useEffect(() => {
-    (async () => {
-      const cal = await getCalApi({ namespace: CAL_CONFIG.username });
-      cal("ui", getCalUIConfig());
-    })();
-  }, []);
+  useCalEmbed();
 
   return (
     <Cal
       namespace={CAL_CONFIG.username}
       calLink={CAL_CONFIG.username}
-      style={CAL_CONFIG.styles}
+      style={{ width: "100%", height: "100%", overflow: "scroll" }}
       config={getCalConfig()}
     />
   );

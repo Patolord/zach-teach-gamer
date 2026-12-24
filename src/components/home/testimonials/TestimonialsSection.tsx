@@ -1,12 +1,12 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import SectionEdge from "@/components/ui/section-edge";
 import ShinyText from "@/components/ui/shinytext";
 import { MEDIA } from "@/lib/media";
-import { pickUniqueRandomTestimonials } from "@/lib/testimonials";
-import "./Testimonials.css";
+import { pickRandomTestimonials } from "@/lib/testimonials";
 
 type TextMarqueeItem = {
   id: number;
@@ -23,66 +23,28 @@ type ImageMarqueeItem = {
 
 type MarqueeItem = TextMarqueeItem | ImageMarqueeItem;
 
-interface TestimonialsProps {
-  sectionIndex?: number;
-}
-
 const IMAGE_CARDS: ImageMarqueeItem[] = [
   { id: 9001, kind: "image", image: MEDIA.testimonials.testimonial1 },
   { id: 9002, kind: "image", image: MEDIA.testimonials.testimonial2 },
   { id: 9003, kind: "image", image: MEDIA.testimonials.testimonial3 },
 ];
 
-function interleaveTextAndImages(
-  texts: TextMarqueeItem[],
-  images: ImageMarqueeItem[],
-): MarqueeItem[] {
-  if (!images.length) return texts;
-
-  const result: MarqueeItem[] = [];
-  const gap = Math.max(2, Math.floor(texts.length / images.length));
-  let textIndex = 0;
-
-  for (let imageIndex = 0; imageIndex < images.length; imageIndex += 1) {
-    for (let n = 0; n < gap && textIndex < texts.length; n += 1) {
-      result.push(texts[textIndex]);
-      textIndex += 1;
-    }
-    result.push(images[imageIndex]);
-  }
-
-  while (textIndex < texts.length) {
-    result.push(texts[textIndex]);
-    textIndex += 1;
-  }
-
-  return result;
-}
-
-function buildMarqueeRows(): { row1: MarqueeItem[]; row2: MarqueeItem[] } {
-  const textCards: TextMarqueeItem[] = pickUniqueRandomTestimonials(11, [
-    "marquee",
-  ]).map((item, index) => ({
-    id: index + 1,
-    kind: "text" as const,
-    text: item.quote,
-    handle: item.author,
-  }));
-
-  // Top row: text → 3 photos side by side → text
-  const row1: MarqueeItem[] = [
-    ...textCards.slice(0, 3),
-    ...IMAGE_CARDS,
-    ...textCards.slice(3, 7),
-  ];
-
-  // Bottom row: remaining quotes woven with photos
-  const row2 = interleaveTextAndImages(
-    textCards.slice(7),
-    [...IMAGE_CARDS].reverse(),
+/** Two rows of random quotes with the photos woven in. */
+function buildMarqueeRows(): [MarqueeItem[], MarqueeItem[]] {
+  const quotes: TextMarqueeItem[] = pickRandomTestimonials(11, ["marquee"]).map(
+    (item, index) => ({
+      id: index + 1,
+      kind: "text",
+      text: item.quote,
+      handle: item.author,
+    }),
   );
+  const [photo1, photo2, photo3] = IMAGE_CARDS;
 
-  return { row1, row2 };
+  return [
+    [...quotes.slice(0, 3), ...IMAGE_CARDS, ...quotes.slice(3, 7)],
+    [...quotes.slice(7, 9), photo3, ...quotes.slice(9), photo2, photo1],
+  ];
 }
 
 const cardShell =
@@ -107,33 +69,17 @@ function TextCard({
       type="button"
       onClick={() => needsTruncation && onReadMore(item)}
       disabled={!needsTruncation}
-      className={`${cardShell} cursor-pointer p-5 text-left backdrop-blur-sm disabled:cursor-default sm:p-6`}
-      style={{
-        backgroundColor: "rgba(0, 0, 0, 0.35)",
-        borderColor: "var(--color-primary-light)",
-        boxShadow: "0 4px 12px var(--color-primary-glow)",
-      }}
+      className={`${cardShell} cursor-pointer p-5 text-left backdrop-blur-sm disabled:cursor-default sm:p-6 bg-black/35 border-primary-light shadow-[0_4px_12px_var(--color-primary-glow)]`}
     >
-      <p
-        className="m-0 grow text-[0.95rem] leading-relaxed whitespace-normal"
-        style={{ color: "var(--color-lighter)" }}
-      >
+      <p className="m-0 grow text-[0.95rem] leading-relaxed whitespace-normal text-lighter">
         {displayText}
         {needsTruncation ? (
-          <span
-            className="ml-2 font-semibold"
-            style={{ color: "var(--color-accent)" }}
-          >
+          <span className="ml-2 font-semibold text-accent">
             {t("readMore")}
           </span>
         ) : null}
       </p>
-      <p
-        className="mt-4 text-sm font-medium"
-        style={{ color: "var(--color-lighter)" }}
-      >
-        {item.handle}
-      </p>
+      <p className="mt-4 text-sm font-medium text-lighter">{item.handle}</p>
     </button>
   );
 }
@@ -143,11 +89,7 @@ function ImageCard({ item }: { item: ImageMarqueeItem }) {
 
   return (
     <div
-      className={`${cardShell} relative overflow-hidden`}
-      style={{
-        borderColor: "var(--color-accent)",
-        boxShadow: "0 4px 12px var(--color-primary-glow)",
-      }}
+      className={`${cardShell} relative overflow-hidden border-accent shadow-[0_4px_12px_var(--color-primary-glow)]`}
     >
       <Image
         src={item.image}
@@ -199,64 +141,30 @@ function MarqueeRow({
   );
 }
 
-const Testimonials = ({ sectionIndex }: TestimonialsProps) => {
+export default function Testimonials() {
   const t = useTranslations("home.testimonials");
   const [modalItem, setModalItem] = useState<TextMarqueeItem | null>(null);
-  const [row1, setRow1] = useState<MarqueeItem[]>([]);
-  const [row2, setRow2] = useState<MarqueeItem[]>([]);
+  const [[row1, row2], setRows] = useState<MarqueeItem[][]>([[], []]);
 
-  useEffect(() => {
-    const { row1: r1, row2: r2 } = buildMarqueeRows();
-    setRow1(r1);
-    setRow2(r2);
-  }, []);
+  // Pick on mount so the random choice never causes a hydration mismatch.
+  useEffect(() => setRows(buildMarqueeRows()), []);
 
   return (
     <section
       id="testimonials-section"
-      data-scroll-section={sectionIndex}
       className="relative w-full overflow-x-hidden pt-28 pb-40"
     >
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: `url('${MEDIA.backgrounds.testimonials}')` }}
       />
-      <div
-        className="absolute inset-0"
-        style={{ backgroundColor: "rgba(26, 26, 31, 0.4)" }}
-      />
+      <div className="absolute inset-0 bg-background/40" />
+      <SectionEdge side="top" className="z-10" />
 
-      <div
-        className="absolute top-0 right-0 left-0 z-10 h-px opacity-60"
-        style={{
-          background:
-            "linear-gradient(to right, transparent, var(--color-accent), var(--color-secondary), var(--color-accent), transparent)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute top-0 right-0 left-0 z-10 h-24"
-        style={{
-          background:
-            "linear-gradient(to bottom, var(--color-secondary-soft), transparent)",
-        }}
-      />
-
-      <div
-        data-section-content
-        className="relative z-20 mx-auto max-w-7xl px-4"
-      >
+      <div className="relative z-20 mx-auto max-w-7xl px-4">
         <div className="relative z-20 mb-12 text-center">
           <h3 className="text-4xl font-semibold tracking-tight text-accent">
-            <ShinyText
-              speed={3}
-              delay={0}
-              color="var(--color-accent)"
-              shineColor="#ffffff"
-              spread={30}
-              yoyo
-            >
-              {t("title")}
-            </ShinyText>
+            <ShinyText holdMs={0}>{t("title")}</ShinyText>
           </h3>
         </div>
 
@@ -278,20 +186,7 @@ const Testimonials = ({ sectionIndex }: TestimonialsProps) => {
         </div>
       </div>
 
-      <div
-        className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-24"
-        style={{
-          background:
-            "linear-gradient(to top, var(--color-secondary-soft), transparent)",
-        }}
-      />
-      <div
-        className="absolute right-0 bottom-0 left-0 z-10 h-px opacity-60"
-        style={{
-          background:
-            "linear-gradient(to right, transparent, var(--color-accent), var(--color-secondary), var(--color-accent), transparent)",
-        }}
-      />
+      <SectionEdge side="bottom" className="z-10" />
 
       {modalItem ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -301,34 +196,19 @@ const Testimonials = ({ sectionIndex }: TestimonialsProps) => {
             className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-sm"
             onClick={() => setModalItem(null)}
           />
-          <div
-            className="relative w-full max-w-lg rounded-2xl border-2 p-8 backdrop-blur-md"
-            style={{
-              backgroundColor: "rgba(26, 26, 31, 0.95)",
-              borderColor: "var(--color-accent)",
-              boxShadow:
-                "0 8px 40px var(--color-accent-glow), 0 0 60px var(--color-primary-glow)",
-            }}
-          >
+          <div className="relative w-full max-w-lg rounded-2xl border-2 p-8 backdrop-blur-md bg-background/95 border-accent shadow-[0_8px_40px_var(--color-accent-glow),0_0_60px_var(--color-primary-glow)]">
             <button
               type="button"
               onClick={() => setModalItem(null)}
-              className="absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
-              style={{ color: "var(--color-lighter)" }}
+              className="absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 text-lighter"
               aria-label={t("close")}
             >
               ×
             </button>
-            <p
-              className="text-base leading-relaxed whitespace-normal"
-              style={{ color: "var(--color-lighter)" }}
-            >
+            <p className="text-base leading-relaxed whitespace-normal text-lighter">
               {modalItem.text}
             </p>
-            <p
-              className="mt-4 text-sm font-semibold"
-              style={{ color: "var(--color-accent)" }}
-            >
+            <p className="mt-4 text-sm font-semibold text-accent">
               {modalItem.handle}
             </p>
           </div>
@@ -336,6 +216,4 @@ const Testimonials = ({ sectionIndex }: TestimonialsProps) => {
       ) : null}
     </section>
   );
-};
-
-export default Testimonials;
+}

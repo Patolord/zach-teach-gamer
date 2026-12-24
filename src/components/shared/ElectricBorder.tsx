@@ -1,306 +1,163 @@
-import type React from "react";
+"use client";
+
 import {
   type CSSProperties,
   type PropsWithChildren,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 
-type ElectricBorderProps = PropsWithChildren<{
-  color?: string;
-  speed?: number;
-  chaos?: number;
-  thickness?: number;
-  className?: string;
-  style?: CSSProperties;
-}>;
+const RADIUS = 16;
 
-function hexToRgba(hex: string, alpha = 1): string {
-  if (!hex) return `rgba(0,0,0,${alpha})`;
-  let h = hex.replace("#", "");
-  if (h.length === 3) {
-    h = h
-      .split("")
-      .map((c) => c + c)
-      .join("");
-  }
-  const int = parseInt(h, 16);
-  const r = (int >> 16) & 255;
-  const g = (int >> 8) & 255;
-  const b = int & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+/** Four drifting noise layers: two vertical (seed 1) and two horizontal (seed 2). */
+const noiseLayers = [
+  { axis: "dy", seed: 1, reverse: false },
+  { axis: "dy", seed: 1, reverse: true },
+  { axis: "dx", seed: 2, reverse: false },
+  { axis: "dx", seed: 2, reverse: true },
+] as const;
 
-const ElectricBorder: React.FC<ElectricBorderProps> = ({
+/** Card frame whose border crackles like electricity. `color` is a 6-digit hex. */
+export default function ElectricBorder({
   children,
-  color = "var(--color-primary)",
-  speed = 1,
-  chaos = 1,
-  thickness = 2,
-  className,
-  style,
-}) => {
-  const rawId = useId().replace(/[:]/g, "");
-  const filterId = `turbulent-displace-${rawId}`;
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const strokeRef = useRef<HTMLDivElement | null>(null);
+  color,
+}: PropsWithChildren<{ color: string }>) {
+  const filterId = `electric-${useId().replace(/\W/g, "")}`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ dx: 490, dy: 700 });
 
-  const updateAnim = () => {
-    const svg = svgRef.current;
-    const host = rootRef.current;
-    if (!svg || !host) return;
-
-    if (strokeRef.current) {
-      strokeRef.current.style.filter = `url(#${filterId})`;
-    }
-
-    const width = Math.max(
-      1,
-      Math.round(host.clientWidth || host.getBoundingClientRect().width || 0),
-    );
-    const height = Math.max(
-      1,
-      Math.round(host.clientHeight || host.getBoundingClientRect().height || 0),
-    );
-
-    const dyAnims = Array.from(
-      svg.querySelectorAll<SVGAnimateElement>(
-        'feOffset > animate[attributeName="dy"]',
-      ),
-    );
-    if (dyAnims.length >= 2) {
-      dyAnims[0].setAttribute("values", `${height}; 0`);
-      dyAnims[1].setAttribute("values", `0; -${height}`);
-    }
-
-    const dxAnims = Array.from(
-      svg.querySelectorAll<SVGAnimateElement>(
-        'feOffset > animate[attributeName="dx"]',
-      ),
-    );
-    if (dxAnims.length >= 2) {
-      dxAnims[0].setAttribute("values", `${width}; 0`);
-      dxAnims[1].setAttribute("values", `0; -${width}`);
-    }
-
-    const baseDur = 6;
-    const dur = Math.max(0.001, baseDur / (speed || 1));
-    // biome-ignore lint/suspicious/useIterableCallbackReturn: setAttribute returns undefined, not a meaningful value
-    [...dyAnims, ...dxAnims].forEach((a) => a.setAttribute("dur", `${dur}s`));
-
-    const disp = svg.querySelector("feDisplacementMap");
-    if (disp) disp.setAttribute("scale", String(30 * (chaos || 1)));
-
-    const filterEl = svg.querySelector<SVGFilterElement>(
-      `#${CSS.escape(filterId)}`,
-    );
-    if (filterEl) {
-      filterEl.setAttribute("x", "-200%");
-      filterEl.setAttribute("y", "-200%");
-      filterEl.setAttribute("width", "500%");
-      filterEl.setAttribute("height", "500%");
-    }
-
-    requestAnimationFrame(() => {
-      [...dyAnims, ...dxAnims].forEach((a: SVGAnimateElement) => {
-        if (typeof a.beginElement === "function") {
-          try {
-            a.beginElement();
-          } catch {}
-        }
-      });
-    });
-  };
-
+  // The noise travels exactly one card length per loop, so track the card size.
   useEffect(() => {
-    updateAnim();
-    // biome-ignore lint/correctness/useExhaustiveDependencies: third-party component animation logic
-  }, [updateAnim]);
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new ResizeObserver(() =>
+      setSize({ dx: root.clientWidth || 1, dy: root.clientHeight || 1 }),
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
 
-  useLayoutEffect(() => {
-    if (!rootRef.current) return;
-    const ro = new ResizeObserver(() => updateAnim());
-    ro.observe(rootRef.current);
-    updateAnim();
-    return () => ro.disconnect();
-    // biome-ignore lint/correctness/useExhaustiveDependencies: third-party component animation logic
-  }, [updateAnim]);
+  // Restart all layers together, otherwise a resize leaves them out of phase.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the size changes
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      for (const animation of svgRef.current?.querySelectorAll("animate") ??
+        []) {
+        (animation as SVGAnimateElement).beginElement();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [size]);
 
-  const inheritRadius: CSSProperties = {
-    borderRadius: style?.borderRadius ?? "inherit",
-  };
-
-  const strokeStyle: CSSProperties = {
-    ...inheritRadius,
-    borderWidth: thickness,
-    borderStyle: "solid",
-    borderColor: color,
-  };
-
-  const glow1Style: CSSProperties = {
-    ...inheritRadius,
-    borderWidth: thickness,
-    borderStyle: "solid",
-    borderColor: hexToRgba(color, 0.6),
-    filter: `blur(${0.5 + thickness * 0.25}px)`,
-    opacity: 0.15,
-  };
-
-  const glow2Style: CSSProperties = {
-    ...inheritRadius,
-    borderWidth: thickness,
-    borderStyle: "solid",
-    borderColor: color,
-    filter: `blur(${2 + thickness * 0.5}px)`,
-    opacity: 0.2,
-  };
-
-  const bgGlowStyle: CSSProperties = {
-    ...inheritRadius,
-    transform: "scale(1.08)",
-    filter: "blur(32px)",
-    opacity: 0.3,
-    zIndex: -1,
-    background: `linear-gradient(-30deg, ${hexToRgba(color, 0.8)}, transparent, ${color})`,
+  const border: CSSProperties = {
+    borderRadius: RADIUS,
+    border: `2px solid ${color}`,
   };
 
   return (
     <div
       ref={rootRef}
-      className={`relative isolate ${className ?? ""}`}
-      style={style}
+      className="relative isolate h-full"
+      style={{ borderRadius: RADIUS }}
     >
-      {/* biome-ignore lint/a11y/noSvgWithoutTitle: decorative SVG filter, hidden from accessibility tree */}
       <svg
         ref={svgRef}
         className="fixed -left-[10000px] -top-[10000px] w-[10px] h-[10px] opacity-[0.001] pointer-events-none"
-        aria-hidden
+        aria-hidden="true"
         focusable="false"
       >
-        <defs>
-          <filter
-            id={filterId}
-            colorInterpolationFilters="sRGB"
-            x="-20%"
-            y="-20%"
-            width="140%"
-            height="140%"
-          >
-            <feTurbulence
-              type="turbulence"
-              baseFrequency="0.02"
-              numOctaves="10"
-              result="noise1"
-              seed="1"
+        <filter
+          id={filterId}
+          colorInterpolationFilters="sRGB"
+          x="-200%"
+          y="-200%"
+          width="500%"
+          height="500%"
+        >
+          {noiseLayers.map(({ axis, seed, reverse }, i) => (
+            <NoiseLayer
+              key={`${axis}-${reverse}`}
+              axis={axis}
+              seed={seed}
+              values={reverse ? `0; -${size[axis]}` : `${size[axis]}; 0`}
+              result={`noise${i}`}
             />
-            <feOffset in="noise1" dx="0" dy="0" result="offsetNoise1">
-              <animate
-                attributeName="dy"
-                values="700; 0"
-                dur="6s"
-                repeatCount="indefinite"
-                calcMode="linear"
-              />
-            </feOffset>
-
-            <feTurbulence
-              type="turbulence"
-              baseFrequency="0.02"
-              numOctaves="10"
-              result="noise2"
-              seed="1"
-            />
-            <feOffset in="noise2" dx="0" dy="0" result="offsetNoise2">
-              <animate
-                attributeName="dy"
-                values="0; -700"
-                dur="6s"
-                repeatCount="indefinite"
-                calcMode="linear"
-              />
-            </feOffset>
-
-            <feTurbulence
-              type="turbulence"
-              baseFrequency="0.02"
-              numOctaves="10"
-              result="noise1"
-              seed="2"
-            />
-            <feOffset in="noise1" dx="0" dy="0" result="offsetNoise3">
-              <animate
-                attributeName="dx"
-                values="490; 0"
-                dur="6s"
-                repeatCount="indefinite"
-                calcMode="linear"
-              />
-            </feOffset>
-
-            <feTurbulence
-              type="turbulence"
-              baseFrequency="0.02"
-              numOctaves="10"
-              result="noise2"
-              seed="2"
-            />
-            <feOffset in="noise2" dx="0" dy="0" result="offsetNoise4">
-              <animate
-                attributeName="dx"
-                values="0; -490"
-                dur="6s"
-                repeatCount="indefinite"
-                calcMode="linear"
-              />
-            </feOffset>
-
-            <feComposite in="offsetNoise1" in2="offsetNoise2" result="part1" />
-            <feComposite in="offsetNoise3" in2="offsetNoise4" result="part2" />
-            <feBlend
-              in="part1"
-              in2="part2"
-              mode="color-dodge"
-              result="combinedNoise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="combinedNoise"
-              scale="30"
-              xChannelSelector="R"
-              yChannelSelector="B"
-            />
-          </filter>
-        </defs>
+          ))}
+          <feComposite in="noise0" in2="noise1" result="vertical" />
+          <feComposite in="noise2" in2="noise3" result="horizontal" />
+          <feBlend
+            in="vertical"
+            in2="horizontal"
+            mode="color-dodge"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="15"
+            xChannelSelector="R"
+            yChannelSelector="B"
+          />
+        </filter>
       </svg>
 
       <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ ...inheritRadius, zIndex: -1 }}
-      >
-        <div className="absolute inset-0" style={bgGlowStyle} />
-      </div>
+        className="absolute inset-0 pointer-events-none -z-10 scale-[1.08] blur-[32px] opacity-30"
+        style={{
+          borderRadius: RADIUS,
+          background: `linear-gradient(-30deg, ${color}cc, transparent, ${color})`,
+        }}
+      />
 
-      <div className="relative h-full" style={inheritRadius}>
-        {children}
-      </div>
+      <div className="relative h-full">{children}</div>
 
-      <div
-        className="absolute inset-0 pointer-events-none z-10"
-        style={inheritRadius}
-      >
+      <div className="absolute inset-0 pointer-events-none z-10">
         <div
-          ref={strokeRef}
-          className="absolute inset-0 box-border"
-          style={strokeStyle}
+          className="absolute inset-0"
+          style={{ ...border, filter: `url(#${filterId})` }}
         />
-        <div className="absolute inset-0 box-border" style={glow1Style} />
-        <div className="absolute inset-0 box-border" style={glow2Style} />
+        <div
+          className="absolute inset-0 blur-[1px] opacity-15"
+          style={{ ...border, borderColor: `${color}99` }}
+        />
+        <div className="absolute inset-0 blur-[3px] opacity-20" style={border} />
       </div>
     </div>
   );
-};
+}
 
-export default ElectricBorder;
+function NoiseLayer({
+  axis,
+  seed,
+  values,
+  result,
+}: {
+  axis: "dx" | "dy";
+  seed: number;
+  values: string;
+  result: string;
+}) {
+  return (
+    <>
+      <feTurbulence
+        type="turbulence"
+        baseFrequency="0.02"
+        numOctaves="10"
+        seed={seed}
+        result={`${result}-source`}
+      />
+      <feOffset in={`${result}-source`} dx="0" dy="0" result={result}>
+        <animate
+          attributeName={axis}
+          values={values}
+          dur="6s"
+          repeatCount="indefinite"
+          calcMode="linear"
+        />
+      </feOffset>
+    </>
+  );
+}

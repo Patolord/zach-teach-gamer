@@ -6,5 +6,5 @@ import { routing } from "./routing";
  * `router.push` add the `/pt` prefix automatically; `usePathname` returns the
  * path without it.
  */
-export const { Link, redirect, usePathname, useRouter, getPathname } =
+export const { Link, usePathname, useRouter, getPathname } =
   createNavigation(routing);
