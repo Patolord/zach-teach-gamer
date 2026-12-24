@@ -30,7 +30,7 @@ powered by [`next-intl`](https://next-intl.dev).
   the prefix, remembers the visitor's choice in the `NEXT_LOCALE` cookie, and honours
   `Accept-Language` on the first visit. Because the locale is in the URL, every page is
   prerendered once per language, and `sitemap.xml` lists both versions with hreflang alternates.
-- Use `Link`, `useRouter`, `usePathname` and `redirect` from `@/i18n/navigation` instead of
+- Use `Link`, `useRouter` and `usePathname` from `@/i18n/navigation` instead of
   `next/link` / `next/navigation` so internal links keep the current language.
 - Pages live under `src/app/[locale]/`. A page written as a client component is named
   `page.client.tsx` with a server `page.tsx` that wraps it in `localizedPage([...namespaces], Page)`

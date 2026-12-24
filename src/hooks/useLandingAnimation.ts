@@ -70,6 +70,8 @@ export function useLandingAnimation() {
   const router = useRouter();
   const headerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // Set until the intro ends, so a second click can't stack another overlay.
+  const introRunning = useRef(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
 
@@ -92,6 +94,7 @@ export function useLandingAnimation() {
     (video: HTMLVideoElement) => {
       const { duration } = video;
       if (!duration) {
+        introRunning.current = false;
         setIsStarting(false);
         return;
       }
@@ -157,12 +160,13 @@ export function useLandingAnimation() {
 
   const playAnimation = useCallback(() => {
     const video = videoRef.current;
-    if (!video || isStarting) return;
+    if (!video || introRunning.current) return;
+    introRunning.current = true;
     setIsStarting(true);
     whenSettled(video, () => startVideo(video));
     // Retry if the first load never got going.
     if (video.readyState === 0) video.load();
-  }, [isStarting, startVideo]);
+  }, [startVideo]);
 
   return {
     videoRef,

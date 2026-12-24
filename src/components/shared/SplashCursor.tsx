@@ -8,6 +8,8 @@ export default function SplashCursor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    // This loads late, so the preference may have changed since the parent checked.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (canvasRef.current) return startFluidSimulation(canvasRef.current);
   }, []);
 
