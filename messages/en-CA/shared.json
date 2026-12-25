@@ -1,10 +1,8 @@
 {
   "tourPopup": {
-    "openAria": "Open Teacher-Gamer Tour 2026 poster",
+    "openAria": "Open Teacher-Gamer Level 1 Workshop poster",
     "close": "Close",
-    "closePopup": "Close popup",
-    "previous": "Show previous poster",
-    "next": "Show next poster"
+    "closePopup": "Close popup"
   },
   "booking": {
     "open": "Open booking",

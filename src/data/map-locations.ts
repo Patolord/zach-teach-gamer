@@ -198,16 +198,4 @@ export const teacherLocations: TeacherProfile[] = [
   },
 ];
 
-export const workshopLocations = [
-  {
-    id: "columbusOh2026",
-    city: "Columbus",
-    region: "Ohio",
-    country: "USA",
-    coordinates: [-82.9988, 39.9612] as Coordinates,
-    highlights: ["live", "practice", "method"],
-  },
-] as const;
-
 export type Teacher = TeacherProfile;
-export type Workshop = (typeof workshopLocations)[number];

@@ -5,32 +5,15 @@
     "title": "<accent>Workshops</accent> Near You",
     "description": "Join us in person for hands-on, immersive workshops. Learn game-based teaching methods side-by-side with fellow educators in your region."
   },
-  "tour": {
-    "photoAlt": "Large group workshop in outdoor bamboo pavilion",
-    "comingSoon": "Coming Soon",
-    "title": "Teacher-Gamer <gradient>Tour 2026</gradient>",
-    "description": "Live workshops, immersive RPG experiences, and the Teacher-Gamer methodology — coming to cities around the world, starting in North America, June – September 2026. Official dates and locations dropping soon.",
-    "region": "North America & Beyond",
-    "dates": "June – Sep 2026",
-    "stayTuned": "Stay tuned — details will be announced here."
-  },
   "hostSurvey": {
-    "eyebrow": "Teacher-Gamer Tour",
+    "eyebrow": "Host a Workshop",
     "title": "Do you want to host a workshop in your neck of the woods?",
     "description": "Fill in this survey so we can have a conversation of how best to support your learning community.",
     "cta": "Open survey"
   },
-  "posters": {
-    "items": {
-      "tour2026": {
-        "title": "Teacher-Gamer Tour 2026",
-        "alt": "Teacher-Gamer Tour 2026 poster"
-      },
-      "originsGama": {
-        "title": "Origins Game Fair 2026 — Game-Based Education & Therapy Conference",
-        "alt": "GAMA Origins Game Fair 2026 workshop and conference schedule"
-      }
-    },
+  "poster": {
+    "title": "Teacher-Gamer Level 1 Workshop",
+    "alt": "Teacher-Gamer Level 1 Workshop poster: a 3-day immersive training in story-rich, embodied, game-based learning",
     "cta": "Book a Discovery Call to talk it over and set things in motion."
   },
   "featured": {

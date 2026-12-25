@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { workshopPosters } from "@/data/workshop-posters";
+import { workshopPoster } from "@/data/workshop-poster";
 import { Link } from "@/i18n/navigation";
 
 const STORAGE_KEY = "tour-popup-seen";
@@ -17,7 +17,6 @@ export default function TourPopup() {
   const tWorkshops = useTranslations("workshops");
   const [mounted, setMounted] = useState(false);
   const [posterState, setPosterState] = useState<PosterState>("hidden");
-  const [activePosterIndex, setActivePosterIndex] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -45,17 +44,10 @@ export default function TourPopup() {
     setTimeout(() => setPosterState("hidden"), ANIMATION_MS);
   };
 
-  const step = (delta: number) =>
-    setActivePosterIndex(
-      (index) =>
-        (index + delta + workshopPosters.length) % workshopPosters.length,
-    );
-
   if (!mounted) return null;
 
   const isCollapsed = posterState === "hidden";
   const isOpen = posterState === "open";
-  const activePoster = workshopPosters[activePosterIndex];
 
   return (
     <>
@@ -67,7 +59,7 @@ export default function TourPopup() {
           className="fixed bottom-6 left-6 z-50 w-16 h-24 rounded-md overflow-hidden border-2 border-accent shadow-[0_4px_20px_rgba(0,0,0,0.5),0_0_20px_var(--color-accent-glow),0_0_40px_var(--color-primary-glow)] hover:scale-110 transition-transform cursor-pointer animate-in fade-in zoom-in-50 duration-300"
         >
           <Image
-            src={activePoster.src}
+            src={workshopPoster.src}
             alt=""
             width={160}
             height={240}
@@ -106,30 +98,12 @@ export default function TourPopup() {
               <X className="w-5 h-5" />
             </button>
 
-            {[
-              { label: t("previous"), side: "left-3", delta: -1, Icon: ChevronLeft },
-              { label: t("next"), side: "right-3", delta: 1, Icon: ChevronRight },
-            ].map(({ label, side, delta, Icon }) => (
-              <button
-                key={side}
-                type="button"
-                onClick={() => step(delta)}
-                aria-label={label}
-                className={`absolute ${side} top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/70 text-lighter transition-colors hover:bg-black/90 cursor-pointer`}
-              >
-                <Icon className="h-6 w-6" />
-              </button>
-            ))}
-            <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/20 bg-black/70 px-3 py-1 text-xs font-semibold tracking-wide text-white">
-              {activePosterIndex + 1} / {workshopPosters.length}
-            </div>
-
             <Link href="/workshops" onClick={dismiss} className="block h-full">
               <Image
-                src={activePoster.src}
-                alt={tWorkshops(`posters.items.${activePoster.id}.alt`)}
-                width={activePoster.width}
-                height={activePoster.height}
+                src={workshopPoster.src}
+                alt={tWorkshops("poster.alt")}
+                width={workshopPoster.width}
+                height={workshopPoster.height}
                 className="h-full w-auto object-contain"
                 sizes="100vh"
                 priority

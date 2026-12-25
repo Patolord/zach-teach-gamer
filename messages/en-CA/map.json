@@ -7,7 +7,6 @@
   },
   "legend": {
     "teacher": "Teacher Location",
-    "workshop": "Workshop",
     "hint": "Click marker for details"
   },
   "tooltip": {
@@ -32,12 +31,6 @@
     "connectWith": "Connect with {name}",
     "emailAria": "Email {name}",
     "profileAria": "{name} on {platform}"
-  },
-  "workshopModal": {
-    "closeAria": "Close workshop details",
-    "details": "Workshop Details",
-    "expect": "What to Expect",
-    "viewWorkshops": "View Workshops"
   },
   "specialties": {
     "teacherTraining": "Teacher Training",
@@ -92,18 +85,5 @@
     "tgIntroLevel1Level2": "Teacher-Gamer — Intro, Level 1 & Level 2",
     "daVinciIntroLevel1Level2": "Da Vinci Life Skills — Intro, Level 1 & Level 2",
     "doctorateEducationalLeadership": "Doctorate in Educational Leadership — secondary education & game-based learning; emphasis on skill acquisition through game-based learning"
-  },
-  "workshops": {
-    "columbusOh2026": {
-      "title": "Teacher-Gamer Workshop Quest",
-      "dateLabel": "June 11-21, 2026",
-      "statusLabel": "Mock Workshop",
-      "description": "A mocked in-person Teacher-Gamer workshop stop for hands-on RPG-based facilitation, game-based learning, and community practice.",
-      "highlights": {
-        "live": "Live workshop sessions",
-        "practice": "RPG-based facilitation practice",
-        "method": "Teacher-Gamer methodology"
-      }
-    }
   }
 }
