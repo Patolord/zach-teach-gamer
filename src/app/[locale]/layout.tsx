@@ -1,5 +1,4 @@
 import { ImageKitProvider } from "@imagekit/next";
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
@@ -10,6 +9,7 @@ import "./globals.css";
 
 import ConditionalSplashCursor from "@/components/shared/ConditionalSplashCursor";
 import FloatingBookingButton from "@/components/shared/FloatingBookingButton";
+import SiteAnalytics from "@/components/shared/SiteAnalytics";
 import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
 
@@ -144,7 +144,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
             <ConditionalSplashCursor />
           </ImageKitProvider>
         </ScopedMessages>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
