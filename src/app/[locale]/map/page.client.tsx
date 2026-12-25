@@ -39,8 +39,7 @@ const totalCertificates = teacherLocations.reduce(
 
 /** A teacher or workshop pin; only one is hovered or selected at a time. */
 type Place =
-  | { type: "teacher"; item: Teacher }
-  | { type: "workshop"; item: Workshop };
+  { type: "teacher"; item: Teacher } | { type: "workshop"; item: Workshop };
 
 const placeStyles = {
   teacher: {
