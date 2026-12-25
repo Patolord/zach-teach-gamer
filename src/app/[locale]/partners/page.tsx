@@ -8,6 +8,7 @@ import {
   SPONSOR_INTAKE_SURVEY_URL,
 } from "@/config/surveys";
 import { partnerOrganizations } from "@/data/partners";
+import { getPathname } from "@/i18n/navigation";
 import type { LocaleParams } from "@/i18n/params";
 import { MEDIA } from "@/lib/media";
 
@@ -104,7 +105,7 @@ export default async function PartnersPage({ params }: PageProps) {
           {surveys.map(({ id, href, icon: Icon }) => (
             <a
               key={id}
-              href={href}
+              href={href || getPathname({ href: "/contact", locale })}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex flex-col gap-4 rounded-xl border-2 border-primary-light/50 bg-white/10 px-5 py-6 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:bg-accent hover:shadow-[0_0_24px_rgba(218,255,13,0.25)]"

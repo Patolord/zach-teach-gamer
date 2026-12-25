@@ -48,7 +48,7 @@ export default function CoursesSection() {
         <div className="max-w-7xl mx-auto mt-12">
           <Link
             href="/workshops"
-            className="group relative block w-full rounded-2xl p-[2px] overflow-hidden transition-all duration-500 hover:scale-[1.01]"
+            className="group relative block w-full rounded-2xl p-[2px] overflow-hidden motion-reduce:animate-none! transition-all duration-500 hover:scale-[1.01]"
             style={{
               background:
                 "linear-gradient(135deg, var(--color-accent), var(--color-secondary), var(--color-accent-light), var(--color-primary-light), var(--color-accent))",

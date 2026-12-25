@@ -131,6 +131,7 @@ export default function PressPage() {
                     alt={newspaperTitle}
                     fill
                     className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 50vw"
                   />
                 </div>
               </div>
@@ -145,6 +146,7 @@ export default function PressPage() {
                       alt={logoAlt}
                       fill
                       className="object-contain"
+                      sizes="220px"
                     />
                   </div>
                 </div>

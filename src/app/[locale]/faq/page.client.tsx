@@ -152,6 +152,7 @@ export default function FAQPage() {
                       <button
                         type="button"
                         onClick={() => toggleItem(faqId)}
+                        aria-expanded={openItems.includes(faqId)}
                         className="w-full flex items-center justify-between p-6 text-left hover:bg-white/5 transition-colors"
                       >
                         <span className="text-lg font-semibold text-lighter pr-4">
@@ -164,6 +165,7 @@ export default function FAQPage() {
                         />
                       </button>
                       <div
+                        inert={!openItems.includes(faqId)}
                         className={`overflow-hidden transition-all duration-300 ${
                           openItems.includes(faqId)
                             ? "max-h-96 opacity-100"

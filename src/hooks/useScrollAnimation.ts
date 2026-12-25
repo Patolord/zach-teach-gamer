@@ -27,9 +27,10 @@ export function useScrollAnimation() {
         }
       },
       {
-        threshold: 0.3,
-        // Trigger only above the bottom 30% of the viewport
-        rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.3)}px 0px`,
+        // No ratio threshold: a tall element (the stacked course cards on a
+        // phone) may never have a large share of itself on screen at once.
+        threshold: 0,
+        rootMargin: "0px 0px -10% 0px",
       },
     );
 

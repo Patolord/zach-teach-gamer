@@ -21,7 +21,9 @@ export default function TourPopup() {
 
   useEffect(() => {
     setMounted(true);
-    if (window.localStorage.getItem(STORAGE_KEY) === "1") return;
+    try {
+      if (window.localStorage.getItem(STORAGE_KEY) === "1") return;
+    } catch {} // Storage can be blocked by browser settings
     const showTimer = setTimeout(() => setPosterState("entering"), 200);
     return () => clearTimeout(showTimer);
   }, []);
@@ -37,7 +39,9 @@ export default function TourPopup() {
   const dismiss = () => {
     if (posterState === "closing" || posterState === "hidden") return;
     setPosterState("closing");
-    window.localStorage.setItem(STORAGE_KEY, "1");
+    try {
+      window.localStorage.setItem(STORAGE_KEY, "1");
+    } catch {}
     setTimeout(() => setPosterState("hidden"), ANIMATION_MS);
   };
 

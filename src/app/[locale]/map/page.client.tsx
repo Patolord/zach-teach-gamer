@@ -3,7 +3,15 @@
 import { ArrowLeft, Award, CalendarDays, Mail, MapPin, X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ComposableMap,
   Geographies,
@@ -39,8 +47,7 @@ const totalCertificates = teacherLocations.reduce(
 
 /** A teacher or workshop pin; only one is hovered or selected at a time. */
 type Place =
-  | { type: "teacher"; item: Teacher }
-  | { type: "workshop"; item: Workshop };
+  { type: "teacher"; item: Teacher } | { type: "workshop"; item: Workshop };
 
 const placeStyles = {
   teacher: {
@@ -100,20 +107,38 @@ function PlaceModal({
   children: ReactNode;
 }) {
   const styles = placeStyles[type];
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // showModal() keeps focus inside, closes on Escape, and close() hands focus
+  // back to the pin that opened it.
+  useEffect(() => {
+    dialogRef.current?.showModal();
+    closeButtonRef.current?.focus();
+  }, []);
+  const close = () => dialogRef.current?.close();
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none flex items-center justify-center bg-transparent p-4 text-lighter backdrop:bg-transparent"
+    >
       <button
         type="button"
         aria-label={closeLabel}
+        tabIndex={-1}
         className="absolute inset-0 bg-background/60 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={close}
       />
       <div
         className={`relative bg-linear-to-br to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border shadow-2xl animate-in zoom-in-95 duration-200 ${styles.modal}`}
       >
         <button
+          ref={closeButtonRef}
           type="button"
-          onClick={onClose}
+          onClick={close}
+          aria-label={closeLabel}
           className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
         >
           <X className="w-6 h-6" />
@@ -130,7 +155,7 @@ function PlaceModal({
         </div>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -353,11 +378,23 @@ export default function TeachersMapPage() {
   const isActive = (item: Place["item"]) =>
     hovered?.item === item || selected?.item === item;
 
-  const markerProps = (place: Place) => ({
+  const markerProps = (place: Place, label: string) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label": label,
     coordinates: place.item.coordinates,
     onMouseEnter: () => setHovered(place),
     onMouseLeave: () => setHovered(null),
+    onFocus: (event: FocusEvent) => {
+      if (event.currentTarget.matches(":focus-visible")) setHovered(place);
+    },
+    onBlur: () => setHovered(null),
     onClick: () => setSelected(place),
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      setSelected(place);
+    },
   });
 
   return (
@@ -386,6 +423,7 @@ export default function TeachersMapPage() {
                   <Geography
                     key={geo.rsmKey}
                     geography={geo}
+                    tabIndex={-1}
                     fill="var(--color-dark)"
                     stroke="var(--color-medium)"
                     strokeWidth={0.5}
@@ -399,7 +437,10 @@ export default function TeachersMapPage() {
             {teacherLocations.map((teacher) => (
               <Marker
                 key={teacher.id}
-                {...markerProps({ type: "teacher", item: teacher })}
+                {...markerProps(
+                  { type: "teacher", item: teacher },
+                  `${teacher.name}, ${teacher.city}`,
+                )}
               >
                 <g
                   transform="translate(-12, -24)"
@@ -438,7 +479,10 @@ export default function TeachersMapPage() {
             {workshopLocations.map((workshop) => (
               <Marker
                 key={workshop.id}
-                {...markerProps({ type: "workshop", item: workshop })}
+                {...markerProps(
+                  { type: "workshop", item: workshop },
+                  `${t(`workshops.${workshop.id}.title`)}, ${workshop.city}`,
+                )}
               >
                 <g
                   transform="translate(-14, -30)"
