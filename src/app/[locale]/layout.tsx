@@ -9,6 +9,7 @@ import "./globals.css";
 
 import ConditionalSplashCursor from "@/components/shared/ConditionalSplashCursor";
 import FloatingBookingButton from "@/components/shared/FloatingBookingButton";
+import SiteAnalytics from "@/components/shared/SiteAnalytics";
 import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
 
@@ -143,6 +144,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
             <ConditionalSplashCursor />
           </ImageKitProvider>
         </ScopedMessages>
+        <SiteAnalytics />
       </body>
     </html>
   );

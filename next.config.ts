@@ -6,6 +6,12 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  async redirects() {
+    return [
+      // Product pages of the previous store, still visited from old links.
+      { source: "/product/:slug*", destination: "/shop", permanent: true },
+    ];
+  },
   images: {
     // AVIF first (smaller), WebP fallback; both are cached after first render.
     formats: ["image/avif", "image/webp"],

@@ -1,15 +1,25 @@
+import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { LocaleParams } from "@/i18n/params";
 import ScopedMessages from "@/i18n/ScopedMessages";
+import { isShopProductType } from "@/lib/shop-products";
 import PageContent from "./page.client";
 
-/** Server wrapper: pins the locale so this client page can be prerendered. */
-export default async function Page({ params }: { params: LocaleParams }) {
+type CancelPageProps = {
+  params: LocaleParams;
+  searchParams: Promise<{ product?: string }>;
+};
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+export default async function Page({ params, searchParams }: CancelPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const { product } = await searchParams;
+
   return (
     <ScopedMessages namespaces={["shop"]}>
-      <PageContent />
+      <PageContent product={isShopProductType(product) ? product : null} />
     </ScopedMessages>
   );
 }

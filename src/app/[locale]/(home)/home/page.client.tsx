@@ -9,6 +9,7 @@ import ResearchSection from "@/components/home/research/ResearchSection";
 import SubstackSection from "@/components/home/substack/SubstackSection";
 import Testimonials from "@/components/home/testimonials/TestimonialsSection";
 import TourPopup from "@/components/shared/TourPopup";
+import { hasEventEnded } from "@/data/events";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 export default function HomePage() {
@@ -33,7 +34,7 @@ export default function HomePage() {
 
   return (
     <div>
-      <TourPopup />
+      {hasEventEnded("tour2026") ? null : <TourPopup />}
       <CombinedHeroSection />
       <Testimonials />
       <CoursesSection />

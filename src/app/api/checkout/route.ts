@@ -1,5 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+import { hasEventEnded } from "@/data/events";
 import { defaultLocale, type Locale, locales } from "@/i18n/config";
+import { serializeExtras } from "@/lib/order";
+import { isShopProductType, type ShopProductType } from "@/lib/shop-products";
 import { createStripeClient } from "@/lib/stripe";
 
 /** Stable label so this shop flow can be compared in the Stripe Dashboard. */
@@ -8,12 +12,15 @@ const shopCheckoutIntegrationId = "teacher-gamer-shop-bvkqmwnx";
 const workshopPriceId =
   process.env.STRIPE_LEVEL1_WORKSHOP_PRICE_ID ??
   "price_1To7HtIDMam6NySx5ztOftuW";
-const productPriceEnv: Record<string, string | undefined> = {
+const productPriceEnv: Record<ShopProductType, string | undefined> = {
   handbook: process.env.STRIPE_PRICE_ID,
   level1_workshop: workshopPriceId,
   screen_landscape: process.env.STRIPE_SCREEN_LANDSCAPE_PRICE_ID,
   screen_portrait: process.env.STRIPE_SCREEN_PORTRAIT_PRICE_ID,
 };
+
+/** PDFs a handbook buyer can add to the order on Stripe's checkout page. */
+const handbookExtras = ["screen_landscape", "screen_portrait"] as const;
 
 function isLocale(value: string | null | undefined): value is Locale {
   return locales.some((locale) => locale === value);
@@ -29,14 +36,26 @@ function resolveCheckoutLocale(
   return defaultLocale;
 }
 
-function shopReturnUrl(
-  origin: string,
-  locale: Locale,
-  page: "success" | "cancel",
-) {
+function shopUrl(origin: string, locale: Locale, path = "") {
   const prefix = locale === "pt-BR" ? "/pt" : "";
-  const session = page === "success" ? "?session_id={CHECKOUT_SESSION_ID}" : "";
-  return `${origin}${prefix}/shop/${page}${session}`;
+  return `${origin}${prefix}/shop${path}`;
+}
+
+/** Sends the buyer back to the shop, which explains what happened. */
+function redirectToShop(
+  request: NextRequest,
+  locale: Locale,
+  notice?: "error" | "closed",
+) {
+  const query = notice ? `?checkout=${notice}` : "";
+  return NextResponse.redirect(
+    shopUrl(request.nextUrl.origin, locale, query),
+    303,
+  );
+}
+
+function isSalesClosed(productType: ShopProductType) {
+  return productType === "level1_workshop" && hasEventEnded("level1Workshop");
 }
 
 function checkoutErrorResponse(error: unknown) {
@@ -54,7 +73,7 @@ function checkoutErrorResponse(error: unknown) {
 
 async function createCheckoutSession(
   request: NextRequest,
-  productType: string,
+  productType: ShopProductType,
   locale: Locale,
 ) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -72,28 +91,67 @@ async function createCheckoutSession(
 
   const origin = request.nextUrl.origin;
 
-  return stripe.checkout.sessions.create({
+  const extras =
+    productType === "handbook"
+      ? handbookExtras.flatMap((extra) => {
+          const price = productPriceEnv[extra];
+          return price ? [{ extra, price }] : [];
+        })
+      : [];
+
+  const params: Stripe.Checkout.SessionCreateParams = {
     line_items: [{ price: priceId, quantity: 1 }],
     mode: "payment",
+    locale: locale === "pt-BR" ? "pt-BR" : "en",
     customer_creation: "always",
     billing_address_collection: "auto",
     integration_identifier: shopCheckoutIntegrationId,
     metadata: {
       productType,
+      locale,
     },
-    success_url: shopReturnUrl(origin, locale, "success"),
-    cancel_url: shopReturnUrl(origin, locale, "cancel"),
-  });
+    success_url: shopUrl(
+      origin,
+      locale,
+      "/success?session_id={CHECKOUT_SESSION_ID}",
+    ),
+    cancel_url: shopUrl(origin, locale, `/cancel?product=${productType}`),
+  };
+
+  if (extras.length === 0) return stripe.checkout.sessions.create(params);
+
+  try {
+    return await stripe.checkout.sessions.create({
+      ...params,
+      optional_items: extras.map(({ price }) => ({ price, quantity: 1 })),
+      metadata: {
+        ...params.metadata,
+        extras: serializeExtras(
+          Object.fromEntries(extras.map(({ extra, price }) => [price, extra])),
+        ),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) {
+      throw error;
+    }
+    // A misconfigured extra must not stop the handbook from being sold.
+    console.error("Checkout extras rejected, selling without them:", error);
+    return stripe.checkout.sessions.create(params);
+  }
 }
 
 export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const locale = resolveCheckoutLocale(request, searchParams.get("locale"));
+  const productType = searchParams.get("productType") ?? "handbook";
+
+  if (!isShopProductType(productType)) return redirectToShop(request, locale);
+  if (isSalesClosed(productType)) {
+    return redirectToShop(request, locale, "closed");
+  }
+
   try {
-    const productType =
-      request.nextUrl.searchParams.get("productType") ?? "handbook";
-    const locale = resolveCheckoutLocale(
-      request,
-      request.nextUrl.searchParams.get("locale"),
-    );
     const session = await createCheckoutSession(request, productType, locale);
 
     if (!session.url) {
@@ -103,18 +161,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(session.url);
   } catch (error) {
     console.error("Stripe checkout redirect error:", error);
-    return checkoutErrorResponse(error);
+    return redirectToShop(request, locale, "error");
   }
 }
 
 export async function POST(request: NextRequest) {
+  const body = (await request.json().catch(() => null)) as {
+    locale?: string;
+    productType?: string;
+  } | null;
+  const productType = body?.productType ?? "handbook";
+
+  if (!isShopProductType(productType)) {
+    return NextResponse.json({ error: "Unknown product" }, { status: 400 });
+  }
+  if (isSalesClosed(productType)) {
+    return NextResponse.json({ error: "Sales have closed" }, { status: 410 });
+  }
+
   try {
-    const body = (await request.json().catch(() => ({}))) as {
-      locale?: string;
-      productType?: string;
-    };
-    const productType = body.productType ?? "handbook";
-    const locale = resolveCheckoutLocale(request, body.locale ?? null);
+    const locale = resolveCheckoutLocale(request, body?.locale ?? null);
     const session = await createCheckoutSession(request, productType, locale);
 
     return NextResponse.json({ url: session.url });

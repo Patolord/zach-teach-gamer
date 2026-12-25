@@ -1,0 +1,15 @@
+{
+  "subject": "Seu {product} do Teacher-Gamer",
+  "greeting": "Olá,",
+  "thanks": "Obrigado por comprar o seu {product} do Teacher-Gamer.",
+  "instructions": "Baixe {count, plural, one {o seu PDF} other {os seus PDFs}} na página do seu pedido:",
+  "button": "Baixar {count, plural, one {o PDF} other {os PDFs}}",
+  "keep": "Guarde este e-mail. Você pode usar o mesmo link sempre que precisar baixar a sua cópia novamente.",
+  "help": "Se tiver qualquer dificuldade, basta responder a este e-mail e nós ajudamos.",
+  "signature": "Teacher-Gamer",
+  "productLabels": {
+    "handbook": "handbook",
+    "screen_landscape": "PDF do screen em paisagem",
+    "screen_portrait": "PDF do screen em retrato"
+  }
+}
