@@ -1,7 +1,6 @@
 import { ImageKitProvider } from "@imagekit/next";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import Script from "next/script";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { resolveLocale } from "@/i18n/params";
 import ScopedMessages from "@/i18n/ScopedMessages";
@@ -9,6 +8,7 @@ import "./globals.css";
 
 import ConditionalSplashCursor from "@/components/shared/ConditionalSplashCursor";
 import FloatingBookingButton from "@/components/shared/FloatingBookingButton";
+import LinkedInInsight from "@/components/shared/LinkedInInsight";
 import SiteAnalytics from "@/components/shared/SiteAnalytics";
 import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
@@ -104,44 +104,14 @@ export default async function RootLayout({ children, params }: LayoutProps) {
         <link rel="dns-prefetch" href="https://ik.imagekit.io" />
       </head>
       <body className="antialiased">
-        <Script id="linkedin-insight-tag" strategy="lazyOnload">
-          {`
-            _linkedin_partner_id = "9671124";
-            window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
-            window._linkedin_data_partner_ids.push(_linkedin_partner_id);
-            (function(l) {
-              if (!l) {
-                window.lintrk = function(a, b) {
-                  window.lintrk.q.push([a, b]);
-                };
-                window.lintrk.q = [];
-              }
-              var s = document.getElementsByTagName("script")[0];
-              var b = document.createElement("script");
-              b.type = "text/javascript";
-              b.async = true;
-              b.src = "https://snap.licdn.com/li.lms-analytics/insight.min.js";
-              s.parentNode.insertBefore(b, s);
-            })(window.lintrk);
-          `}
-        </Script>
-        <noscript>
-          {/* biome-ignore lint/performance/noImgElement: tracking pixel inside <noscript>; next/image cannot be used here */}
-          <img
-            height="1"
-            width="1"
-            style={{ display: "none" }}
-            alt=""
-            src="https://px.ads.linkedin.com/collect/?pid=9671124&fmt=gif"
-          />
-        </noscript>
-        {/* Global client UI (booking button) only; pages scope their own. */}
+        {/* Global client UI only; pages scope their own. */}
         <ScopedMessages namespaces={["shared"]}>
           <ImageKitProvider urlEndpoint="https://ik.imagekit.io/TeacherGamer/Site/">
             {children}
 
             <FloatingBookingButton />
             <ConditionalSplashCursor />
+            <LinkedInInsight />
           </ImageKitProvider>
         </ScopedMessages>
         <SiteAnalytics />

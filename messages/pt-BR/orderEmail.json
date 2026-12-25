@@ -4,7 +4,7 @@
   "thanks": "Obrigado por comprar o seu {product} do Teacher-Gamer.",
   "instructions": "Baixe {count, plural, one {o seu PDF} other {os seus PDFs}} na página do seu pedido:",
   "button": "Baixar {count, plural, one {o PDF} other {os PDFs}}",
-  "keep": "Guarde este e-mail. Você pode usar o mesmo link sempre que precisar baixar a sua cópia novamente.",
+  "keep": "Guarde este e-mail. O link funciona por 7 dias. Depois disso, abra-o novamente e enviaremos um novo por e-mail.",
   "help": "Se tiver qualquer dificuldade, basta responder a este e-mail e nós ajudamos.",
   "signature": "Teacher-Gamer",
   "productLabels": {
