@@ -16,27 +16,19 @@ export default function HomePage() {
   useScrollAnimation();
 
   useEffect(() => {
-    // Check if we came from landing page transition
-    if (sessionStorage.getItem("transitionOverlay") === "true") {
-      sessionStorage.removeItem("transitionOverlay");
-
-      // Find and fade out the overlay
-      const overlay = document.querySelector<HTMLDivElement>(
-        '[style*="z-index: 99999"], [style*="z-index:99999"]',
-      );
-      if (overlay) {
-        // Plain CSS transition: keeps GSAP out of the home route bundle.
-        overlay.style.transition = "opacity 0.5s ease-out";
-        overlay.addEventListener("transitionend", () => overlay.remove(), {
-          once: true,
-        });
-        requestAnimationFrame(() => {
-          overlay.style.opacity = "0";
-        });
-        // Safety net in case transitionend never fires (e.g. tab hidden).
-        setTimeout(() => overlay.remove(), 800);
-      }
-    }
+    // Fade out the black overlay the landing intro leaves behind
+    const overlay = document.querySelector<HTMLElement>("[data-intro-overlay]");
+    if (!overlay) return;
+    // Plain CSS transition: keeps GSAP out of the home route bundle.
+    overlay.style.transition = "opacity 0.5s ease-out";
+    overlay.addEventListener("transitionend", () => overlay.remove(), {
+      once: true,
+    });
+    requestAnimationFrame(() => {
+      overlay.style.opacity = "0";
+    });
+    // Safety net in case transitionend never fires (e.g. tab hidden).
+    setTimeout(() => overlay.remove(), 800);
   }, []);
 
   return (

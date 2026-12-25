@@ -52,6 +52,22 @@ export default function ElectricBorder({
     return () => cancelAnimationFrame(frame);
   }, [size]);
 
+  // The filter is expensive to repaint: only animate it while it is on screen,
+  // and never for visitors who asked for reduced motion.
+  useEffect(() => {
+    const root = rootRef.current;
+    const svg = svgRef.current;
+    if (!root || !svg) return;
+    svg.pauseAnimations();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
   const border: CSSProperties = {
     borderRadius: RADIUS,
     border: `2px solid ${color}`,

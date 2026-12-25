@@ -79,6 +79,7 @@ export function Header() {
         onClick={() => setIsOpen(!isOpen)}
         className="md:hidden flex items-center gap-1.5 h-10 px-3 bg-white/90 backdrop-blur-sm rounded-full border border-gray-200 shadow-md hover:bg-white transition-colors"
         aria-label={t("toggleMenu")}
+        aria-expanded={isOpen}
       >
         {isOpen ? (
           <X className="w-4 h-4 text-gray-700" />
@@ -97,6 +98,7 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
+                  aria-expanded={dropdownOpen}
                   className="hover:bg-gray-100 rounded-full px-3 py-1 text-sm text-gray-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
                   {t(`nav.${item.key}`)}

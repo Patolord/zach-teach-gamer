@@ -23,7 +23,7 @@ import { MEDIA } from "@/lib/media";
 function ShimmerCard({ children }: { children: ReactNode }) {
   return (
     <div
-      className="relative rounded-2xl p-[2px] overflow-hidden"
+      className="relative rounded-2xl p-[2px] overflow-hidden motion-reduce:animate-none!"
       style={{
         background:
           "linear-gradient(135deg, var(--color-accent), var(--color-secondary), var(--color-primary-light), var(--color-accent))",
@@ -193,6 +193,7 @@ export default function WorkshopsPage() {
               <iframe
                 src="https://www.youtube.com/embed/3MFP4a4H37U"
                 title={t("featured.videoTitle")}
+                loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
                 className="absolute inset-0 w-full h-full"

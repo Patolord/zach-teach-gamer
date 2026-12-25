@@ -1,14 +1,30 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 import SectionEdge from "@/components/ui/section-edge";
 import ShinyText from "@/components/ui/shinytext";
 import { MEDIA } from "@/lib/media";
 import Calendar from "./Calendar";
 import CalendarModal from "./CalendarModal";
 
+/** Tailwind's `lg` breakpoint, where the inline calendar replaces the modal. */
+const desktopQuery = "(min-width: 64rem)";
+
+function subscribeToDesktop(onChange: () => void) {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 export default function CalendarBookingSection() {
   const t = useTranslations("home.calendar");
+  // CSS alone would hide the embed on phones but still download it.
+  const isDesktop = useSyncExternalStore(
+    subscribeToDesktop,
+    () => window.matchMedia(desktopQuery).matches,
+    () => false,
+  );
 
   return (
     <section
@@ -30,9 +46,7 @@ export default function CalendarBookingSection() {
           {t("subtitle")}
         </p>
 
-        <div className="hidden lg:block">
-          <Calendar />
-        </div>
+        <div className="hidden lg:block">{isDesktop && <Calendar />}</div>
         <div className="lg:hidden justify-center max-w-sm mx-auto">
           <CalendarModal />
         </div>

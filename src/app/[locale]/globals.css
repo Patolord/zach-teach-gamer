@@ -174,7 +174,7 @@ body {
   transition-delay: 300ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (scripting: none) {
   [data-animate],
   [data-animate-stagger] > * {
     opacity: 1;
@@ -219,6 +219,24 @@ body {
 
 .testimonial-marquee:hover {
   animation-play-state: paused;
+}
+
+.testimonial-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+/* Without the animation the row becomes a normal sideways scroller. */
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-marquee {
+    width: 100%;
+    overflow-x: auto;
+    animation: none;
+  }
+
+  .animate-bounce,
+  .animate-ping {
+    animation: none;
+  }
 }
 
 @keyframes marquee {

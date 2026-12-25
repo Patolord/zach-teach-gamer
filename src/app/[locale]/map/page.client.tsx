@@ -3,7 +3,13 @@
 import { ArrowLeft, Award, CalendarDays, Mail, MapPin, X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import {
   ComposableMap,
   Geographies,
@@ -113,6 +119,7 @@ function PlaceModal({
         <button
           type="button"
           onClick={onClose}
+          aria-label={closeLabel}
           className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
         >
           <X className="w-6 h-6" />
@@ -352,11 +359,21 @@ export default function TeachersMapPage() {
   const isActive = (item: Place["item"]) =>
     hovered?.item === item || selected?.item === item;
 
-  const markerProps = (place: Place) => ({
+  const markerProps = (place: Place, label: string) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label": label,
     coordinates: place.item.coordinates,
     onMouseEnter: () => setHovered(place),
     onMouseLeave: () => setHovered(null),
+    onFocus: () => setHovered(place),
+    onBlur: () => setHovered(null),
     onClick: () => setSelected(place),
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      setSelected(place);
+    },
   });
 
   return (
@@ -385,6 +402,7 @@ export default function TeachersMapPage() {
                   <Geography
                     key={geo.rsmKey}
                     geography={geo}
+                    tabIndex={-1}
                     fill="var(--color-dark)"
                     stroke="var(--color-medium)"
                     strokeWidth={0.5}
@@ -398,7 +416,10 @@ export default function TeachersMapPage() {
             {teacherLocations.map((teacher) => (
               <Marker
                 key={teacher.id}
-                {...markerProps({ type: "teacher", item: teacher })}
+                {...markerProps(
+                  { type: "teacher", item: teacher },
+                  `${teacher.name}, ${teacher.city}`,
+                )}
               >
                 <g
                   transform="translate(-12, -24)"
@@ -437,7 +458,10 @@ export default function TeachersMapPage() {
             {workshopLocations.map((workshop) => (
               <Marker
                 key={workshop.id}
-                {...markerProps({ type: "workshop", item: workshop })}
+                {...markerProps(
+                  { type: "workshop", item: workshop },
+                  `${t(`workshops.${workshop.id}.title`)}, ${workshop.city}`,
+                )}
               >
                 <g
                   transform="translate(-14, -30)"

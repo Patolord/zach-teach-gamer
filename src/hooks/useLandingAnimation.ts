@@ -12,6 +12,9 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { landingVideoUrl } from "@/lib/landing-video";
 
+/** How long a click waits for the video before going straight to /home. */
+const VIDEO_WAIT_MS = 4000;
+
 /** Calls `callback` once the video can play or has failed to load. */
 function whenSettled(video: HTMLVideoElement, callback: () => void) {
   if (video.readyState >= 2 && video.duration) {
@@ -62,6 +65,7 @@ function showFloatingText(text: string, css: string, videoDuration: number) {
       },
       videoDuration * 0.07,
     );
+  return el;
 }
 
 /** Intro sequence: play the video, float two lines over it, fade to /home. */
@@ -72,8 +76,9 @@ export function useLandingAnimation() {
   const videoRef = useRef<HTMLVideoElement>(null);
   // Set until the intro ends, so a second click can't stack another overlay.
   const introRunning = useRef(false);
+  const goingHome = useRef(false);
+  const introAbort = useRef<AbortController | null>(null);
   const [isStarting, setIsStarting] = useState(false);
-  const [isVideoLoading, setIsVideoLoading] = useState(true);
 
   // Load the video immediately so it is ready when the visitor clicks.
   useEffect(() => {
@@ -81,24 +86,36 @@ export function useLandingAnimation() {
     if (!video) return;
     video.src = landingVideoUrl;
     video.load();
-    return whenSettled(video, () => setIsVideoLoading(false));
   }, []);
 
+  // Leaving mid-intro (language switch, Back) must not strand the black overlay.
+  useEffect(() => () => introAbort.current?.abort(), []);
+
   const goHome = useCallback(() => {
-    // The home page looks for this flag and fades our black overlay out.
-    sessionStorage.setItem("transitionOverlay", "true");
+    // The home page finds our black overlay and fades it out.
+    goingHome.current = true;
     startTransition(() => router.push("/home"));
   }, [router]);
 
   const startVideo = useCallback(
-    (video: HTMLVideoElement) => {
+    (video: HTMLVideoElement, signal: AbortSignal) => {
       const { duration } = video;
       if (!duration) {
-        introRunning.current = false;
-        setIsStarting(false);
+        // The video can't play: skip the intro rather than trap the visitor.
+        goHome();
         return;
       }
 
+      const texts: HTMLElement[] = [];
+      let overlay: HTMLElement | undefined;
+      signal.addEventListener("abort", () => {
+        gsap.killTweensOf([video, headerRef.current]);
+        for (const el of texts) el.remove();
+        if (!goingHome.current) overlay?.remove();
+      });
+
+      // The header fades out, so its controls must stop taking clicks.
+      if (headerRef.current) headerRef.current.inert = true;
       gsap.set(video, { opacity: 1 });
       gsap.to(headerRef.current, {
         opacity: 0,
@@ -110,25 +127,37 @@ export function useLandingAnimation() {
       const cues = [
         {
           at: 0.35,
-          run: () =>
-            showFloatingText(
-              t("videoText1"),
-              "z-index:1000;filter:blur(2px)",
-              duration,
-            ),
+          run: () => {
+            texts.push(
+              showFloatingText(
+                t("videoText1"),
+                "z-index:1000;filter:blur(2px)",
+                duration,
+              ),
+            );
+          },
         },
         {
           at: 0.45,
-          run: () =>
-            showFloatingText(t("videoText2"), "z-index:1001", duration),
+          run: () => {
+            texts.push(
+              showFloatingText(t("videoText2"), "z-index:1001", duration),
+            );
+          },
         },
         {
           at: 0.8,
-          run: () =>
-            gsap.to(
-              appendFixedElement("inset:0;background:#000;z-index:99999"),
-              { opacity: 1, duration: duration * 0.1, ease: "power2.in" },
-            ),
+          run: () => {
+            overlay = appendFixedElement(
+              "inset:0;background:#000;z-index:99999",
+            );
+            overlay.dataset.introOverlay = "";
+            gsap.to(overlay, {
+              opacity: 1,
+              duration: duration * 0.1,
+              ease: "power2.in",
+            });
+          },
         },
       ];
       const handleTimeUpdate = () => {
@@ -137,21 +166,21 @@ export function useLandingAnimation() {
         }
       };
       const handleEnded = () => {
-        video.removeEventListener("timeupdate", handleTimeUpdate);
         try {
           localStorage.setItem("hasWatchedIntro", "true");
         } catch {}
         goHome();
       };
-      video.addEventListener("timeupdate", handleTimeUpdate);
-      video.addEventListener("ended", handleEnded, { once: true });
+      video.addEventListener("timeupdate", handleTimeUpdate, { signal });
+      video.addEventListener("ended", handleEnded, { once: true, signal });
 
       video.currentTime = 0;
       video
         .play()
         .catch((err) => {
+          if (signal.aborted) return;
           console.warn("Video play failed:", err);
-          setTimeout(goHome, 2000);
+          goHome();
         })
         .finally(() => setIsStarting(false));
     },
@@ -163,15 +192,33 @@ export function useLandingAnimation() {
     if (!video || introRunning.current) return;
     introRunning.current = true;
     setIsStarting(true);
-    whenSettled(video, () => startVideo(video));
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    introAbort.current = controller;
+
+    let stopWaiting = () => {};
+    const timeout = setTimeout(() => {
+      stopWaiting();
+      goHome();
+    }, VIDEO_WAIT_MS);
+    signal.addEventListener("abort", () => {
+      stopWaiting();
+      clearTimeout(timeout);
+    });
+    // Runs its callback right away when the video is already loaded.
+    stopWaiting = whenSettled(video, () => {
+      clearTimeout(timeout);
+      startVideo(video, signal);
+    });
     // Retry if the first load never got going.
     if (video.readyState === 0) video.load();
-  }, [startVideo]);
+  }, [startVideo, goHome]);
 
   return {
     videoRef,
     headerRef,
     playAnimation,
-    isLoading: isStarting || isVideoLoading,
+    isLoading: isStarting,
   };
 }

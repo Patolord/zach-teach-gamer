@@ -40,6 +40,7 @@ export default function AboutPage() {
                 alt={t("zach.photoAlt")}
                 fill
                 className="object-cover"
+                sizes="(max-width: 768px) 100vw, 50vw"
                 priority
               />
             </div>
@@ -97,6 +98,7 @@ export default function AboutPage() {
                   alt={t("sel.imageAlt")}
                   fill
                   className="object-cover"
+                  sizes="(max-width: 768px) 100vw, 50vw"
                 />
               </div>
             </div>
