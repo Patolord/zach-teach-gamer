@@ -26,8 +26,16 @@ export async function POST(request: NextRequest) {
     orderPage.pathname = getOrderPageUrl(session).pathname;
 
     if (isPaidOrder(session) && !isRefunded(session)) {
-      await sendOrderEmail(stripe, session, startOfHour(), secretKey);
-      orderPage.searchParams.set("notice", "email-sent");
+      const isSent = await sendOrderEmail(
+        stripe,
+        session,
+        startOfHour(),
+        secretKey,
+      );
+      orderPage.searchParams.set(
+        "notice",
+        isSent ? "email-sent" : "email-failed",
+      );
     }
   } catch (error) {
     console.error("Failed to email a new order link:", error);

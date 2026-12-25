@@ -7,7 +7,8 @@ import { createOrderLink } from "@/lib/order-access";
 
 /**
  * Emails the buyer a link to their order page. It only ever goes to the address
- * used at checkout. Orders without downloads are skipped.
+ * used at checkout. Returns false when there is no address or nothing to
+ * download.
  *
  * `issuedAt` (Unix seconds) sets when the link expires. Calls with the same
  * value send one email, because Resend drops repeats of an idempotency key.
@@ -19,10 +20,10 @@ export async function sendOrderEmail(
   secretKey: string,
 ) {
   const email = session.customer_details?.email ?? session.customer_email;
-  if (!email) return;
+  if (!email) return false;
 
   const downloads = await getOrderedDownloads(stripe, session);
-  if (downloads.length === 0) return;
+  if (downloads.length === 0) return false;
 
   const resendApiKey = process.env.RESEND_API_KEY;
   const orderConfirmFromEmail = process.env.ORDER_CONFIRM_FROM_EMAIL;
@@ -74,9 +75,10 @@ export async function sendOrderEmail(
     const errorText = await response.text();
     throw new Error(`Failed to send download email: ${errorText}`);
   }
+  return true;
 }
 
-/** Limits an order to one new link email per hour. */
+/** Limits an order to one new link email per clock hour. */
 export function startOfHour() {
   const hour = 60 * 60;
   return Math.floor(Date.now() / 1000 / hour) * hour;

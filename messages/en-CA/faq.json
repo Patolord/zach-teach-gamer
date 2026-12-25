@@ -118,7 +118,7 @@
     },
     "accessPurchases": {
       "question": "How do I access my purchases?",
-      "answer": "Your download button appears right after payment. We also email you a link to your order page, which works for 7 days. After that, open the same link and we'll email you a new one."
+      "answer": "Your download button appears right after payment. We also email you a link to your order page, which works for 7 days. After that, open the same link and choose “Email Me a New Link”."
     },
     "sharingAccess": {
       "question": "Can I share my course access with colleagues?",

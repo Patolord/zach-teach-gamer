@@ -4,7 +4,7 @@
   "thanks": "Thanks for purchasing your Teacher-Gamer {product}.",
   "instructions": "Download your {count, plural, one {PDF} other {PDFs}} from your order page:",
   "button": "Download your {count, plural, one {PDF} other {PDFs}}",
-  "keep": "Keep this email. The link works for 7 days. After that, open it again and we'll email you a new one.",
+  "keep": "Keep this email. The link works for 7 days. After that, open it again and choose “Email Me a New Link”.",
   "help": "If you have any trouble, just reply to this email and we will help.",
   "signature": "Teacher-Gamer",
   "productLabels": {
