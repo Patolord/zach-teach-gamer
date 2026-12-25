@@ -5,22 +5,22 @@ import { useRandomTestimonials } from "@/hooks/useRandomTestimonials";
 import type { TestimonialTag } from "@/lib/testimonials";
 
 type Props = {
+  tags: readonly TestimonialTag[];
+  title: string;
+  iconClassName: string;
+  accentClassName: string;
+  borderClassName: string;
   count?: number;
-  tags?: readonly TestimonialTag[];
-  title?: string;
-  iconClassName?: string;
-  accentClassName?: string;
-  borderClassName?: string;
   columns?: 1 | 2;
 };
 
 export default function RandomTestimonialsGrid({
-  count = 2,
   tags,
   title,
-  iconClassName = "w-6 h-6 text-accent",
-  accentClassName = "text-accent",
-  borderClassName = "border-accent/20",
+  iconClassName,
+  accentClassName,
+  borderClassName,
+  count = 2,
   columns = 2,
 }: Props) {
   const items = useRandomTestimonials(count, tags);
@@ -29,12 +29,10 @@ export default function RandomTestimonialsGrid({
 
   return (
     <div className="space-y-6">
-      {title && (
-        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-          <Quote className={iconClassName} />
-          {title}
-        </h2>
-      )}
+      <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+        <Quote className={iconClassName} />
+        {title}
+      </h2>
       <div
         className={
           columns === 1 ? "grid grid-cols-1 gap-5" : "grid md:grid-cols-2 gap-5"

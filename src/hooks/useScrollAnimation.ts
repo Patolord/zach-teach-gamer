@@ -17,50 +17,29 @@ import { useEffect } from "react";
  */
 export function useScrollAnimation() {
   useEffect(() => {
-    // Skip if IntersectionObserver is not supported
-    if (typeof IntersectionObserver === "undefined") {
-      // Fallback: make all elements visible immediately
-      document
-        .querySelectorAll("[data-animate], [data-animate-stagger]")
-        .forEach((el) => {
-          el.classList.add("is-visible");
-        });
-      return;
-    }
-
-    // Calculate responsive bottom margin (30% of viewport height)
-    // This adapts to different screen sizes automatically
-    const viewportHeight = window.innerHeight;
-    const bottomOffset = Math.round(viewportHeight * 0.3); // 30% of viewport
-    const rootMargin = `0px 0px -${bottomOffset}px 0px`;
-
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            // Once animated, stop observing (animation plays once)
-            observer.unobserve(entry.target);
-          }
-        });
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          // The animation plays once
+          observer.unobserve(entry.target);
+        }
       },
       {
-        threshold: 0.3, // Trigger when 15% of element is visible
-        rootMargin, // Dynamic margin based on viewport height
+        // No ratio threshold: a tall element (the stacked course cards on a
+        // phone) may never have a large share of itself on screen at once.
+        threshold: 0,
+        rootMargin: "0px 0px -10% 0px",
       },
     );
 
-    // Observe all elements with animation attributes
-    const animatedElements = document.querySelectorAll(
+    for (const el of document.querySelectorAll(
       "[data-animate], [data-animate-stagger]",
-    );
-
-    animatedElements.forEach((el) => {
+    )) {
       observer.observe(el);
-    });
+    }
 
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 }

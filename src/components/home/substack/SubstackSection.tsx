@@ -1,27 +1,24 @@
 "use client";
 
+import { ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import SectionEdge from "@/components/ui/section-edge";
 import ShinyText from "@/components/ui/shinytext";
 import { Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
-
-// Using global CSS theme variables
-
-type Props = { sectionIndex?: number };
 
 type Post = {
   title: string;
   description: string;
   link: string;
-  pubDate?: string;
   image?: string | null;
 };
 
 type SubstackError = "noPosts" | "loadFailed";
 
-export default function SubstackSection({ sectionIndex }: Props) {
+export default function SubstackSection() {
   const t = useTranslations("home.substack");
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,62 +51,25 @@ export default function SubstackSection({ sectionIndex }: Props) {
   return (
     <section
       id="substack-section"
-      data-scroll-section={sectionIndex}
       className="flex justify-center min-h-screen pt-24 pb-40 bg-black relative"
     >
-      {/* Background */}
       <div
         className="absolute inset-0 bg-cover bg-center"
         style={{ backgroundImage: `url('${MEDIA.backgrounds.substack}')` }}
       />
-      {/* 40% black overlay */}
-      <div
-        className="absolute inset-0"
-        style={{ backgroundColor: "rgba(26, 26, 31, 0.4)" }}
-      />
+      <div className="absolute inset-0 bg-background/40" />
+      <SectionEdge side="top" className="z-10" />
 
-      {/* Top gradient */}
       <div
-        className="absolute top-0 left-0 right-0 h-px opacity-60 z-10"
-        style={{
-          background:
-            "linear-gradient(to right, transparent, var(--color-accent), var(--color-secondary), var(--color-accent), transparent)",
-        }}
-      />
-      <div
-        className="absolute top-0 left-0 right-0 h-24 pointer-events-none z-10"
-        style={{
-          background:
-            "linear-gradient(to bottom, var(--color-secondary-soft), transparent)",
-        }}
-      />
-
-      {/* Content centered horizontally, starting from top */}
-      <div
-        data-section-content
         data-animate
         className="relative z-10 w-full max-w-2xl px-8 md:px-12"
       >
         <h2 className="text-4xl pb-8 text-center">
-          <ShinyText
-            speed={3}
-            delay={1}
-            color={"var(--color-accent)"}
-            shineColor="#fff"
-            spread={30}
-            yoyo
-          >
-            {t("title")}
-          </ShinyText>
+          <ShinyText>{t("title")}</ShinyText>
         </h2>
 
         {loading && (
-          <div
-            className="py-8 text-center"
-            style={{ color: "var(--color-accent)" }}
-          >
-            {t("loading")}
-          </div>
+          <div className="py-8 text-center text-accent">{t("loading")}</div>
         )}
 
         {error && (
@@ -128,31 +88,7 @@ export default function SubstackSection({ sectionIndex }: Props) {
                 rel="noopener noreferrer"
                 className="block group"
               >
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: hover handlers only restyle the card; the wrapping <a> is the interactive element */}
-                <div
-                  className="backdrop-blur-sm rounded-lg shadow-lg border-2 overflow-hidden transition-all"
-                  style={{
-                    backgroundColor: "rgba(0, 0, 0, 0.3)",
-                    borderColor:
-                      "color-mix(in srgb, var(--color-primary-light) 50%, transparent)",
-                    boxShadow: "0 10px 30px var(--color-primary-glow)",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor =
-                      "rgba(0, 0, 0, 0.5)";
-                    e.currentTarget.style.borderColor = "var(--color-accent)";
-                    e.currentTarget.style.boxShadow =
-                      "0 10px 40px var(--color-accent-light), 0 0 30px var(--color-primary-glow)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor =
-                      "rgba(0, 0, 0, 0.3)";
-                    e.currentTarget.style.borderColor =
-                      "color-mix(in srgb, var(--color-primary-light) 50%, transparent)";
-                    e.currentTarget.style.boxShadow =
-                      "0 10px 30px var(--color-primary-glow)";
-                  }}
-                >
+                <div className="backdrop-blur-sm rounded-lg border-2 overflow-hidden transition-all bg-black/30 hover:bg-black/50 border-primary-light/50 hover:border-accent shadow-[0_10px_30px_var(--color-primary-glow)] hover:shadow-[0_10px_40px_var(--color-accent-light),0_0_30px_var(--color-primary-glow)]">
                   <div className="p-6 md:p-8 flex gap-5">
                     {post.image && (
                       <div className="relative shrink-0 w-20 h-20 md:w-24 md:h-24 rounded-md overflow-hidden">
@@ -167,39 +103,17 @@ export default function SubstackSection({ sectionIndex }: Props) {
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <h3
-                        className="text-xl pb-4 font-semibold transition-colors"
-                        style={{ color: "var(--color-lighter)" }}
-                      >
+                      <h3 className="text-xl pb-4 font-semibold transition-colors text-lighter">
                         {post.title}
                       </h3>
 
-                      <p
-                        className="pb-6 leading-relaxed"
-                        style={{ color: "var(--color-lighter)" }}
-                      >
+                      <p className="pb-6 leading-relaxed text-lighter">
                         {post.description}
                       </p>
 
-                      <div
-                        className="flex items-center gap-2 transition-colors font-medium"
-                        style={{ color: "var(--color-accent)" }}
-                      >
+                      <div className="flex items-center gap-2 transition-colors font-medium text-accent">
                         <span>{t("readMore")}</span>
-                        <svg
-                          className="w-5 h-5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                          />
-                        </svg>
+                        <ExternalLink className="w-5 h-5" />
                       </div>
                     </div>
                   </div>
@@ -212,10 +126,7 @@ export default function SubstackSection({ sectionIndex }: Props) {
                 href="https://zacharyreznichek.substack.com/subscribe"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-lg font-semibold underline-offset-4 decoration-2 transition-colors hover:underline"
-                style={{
-                  color: "var(--color-accent)",
-                }}
+                className="inline-block text-lg font-semibold underline-offset-4 decoration-2 transition-colors hover:underline text-accent"
               >
                 {t("subscribe")}
               </Link>
@@ -224,21 +135,7 @@ export default function SubstackSection({ sectionIndex }: Props) {
         )}
       </div>
 
-      {/* Bottom gradient */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-24 pointer-events-none z-10"
-        style={{
-          background:
-            "linear-gradient(to top, var(--color-secondary-soft), transparent)",
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-px opacity-60 z-10"
-        style={{
-          background:
-            "linear-gradient(to right, transparent, var(--color-accent), var(--color-secondary), var(--color-accent), transparent)",
-        }}
-      />
+      <SectionEdge side="bottom" className="z-10" />
     </section>
   );
 }

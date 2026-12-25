@@ -6,7 +6,7 @@ import {
 
 export type { Testimonial, TestimonialTag };
 
-export function shuffle<T>(items: readonly T[]): T[] {
+function shuffle<T>(items: readonly T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -15,34 +15,13 @@ export function shuffle<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-export function filterTestimonials(
-  tags?: readonly TestimonialTag[],
-): Testimonial[] {
-  if (!tags?.length) return [...testimonials];
-  return testimonials.filter((item) =>
-    tags.some((tag) => item.tags.includes(tag)),
-  );
-}
-
-export function pickRandomTestimonial(
-  tags?: readonly TestimonialTag[],
-): Testimonial | null {
-  const pool = filterTestimonials(tags);
-  if (!pool.length) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
+/** Up to `count` different testimonials that carry any of `tags`. */
 export function pickRandomTestimonials(
   count: number,
-  tags?: readonly TestimonialTag[],
+  tags: readonly TestimonialTag[],
 ): Testimonial[] {
-  return shuffle(filterTestimonials(tags)).slice(0, count);
-}
-
-export function pickUniqueRandomTestimonials(
-  count: number,
-  tags?: readonly TestimonialTag[],
-): Testimonial[] {
-  const pool = shuffle(filterTestimonials(tags));
-  return pool.slice(0, Math.min(count, pool.length));
+  const pool = testimonials.filter((item) =>
+    tags.some((tag) => item.tags.includes(tag)),
+  );
+  return shuffle(pool).slice(0, count);
 }

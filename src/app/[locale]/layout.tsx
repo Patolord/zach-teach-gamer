@@ -68,11 +68,15 @@ export async function generateMetadata({
       description: t("ogDescription"),
       type: "website",
       siteName: t("ogTitle"),
+      // Setting openGraph/twitter here drops the images Next.js would inherit
+      // from the image files in src/app, so name them.
+      images: ["/opengraph-image.jpeg"],
     },
     twitter: {
       card: "summary_large_image",
       title: t("ogTitle"),
       description: t("ogDescription"),
+      images: ["/twitter-image.jpeg"],
     },
   };
 }
@@ -96,7 +100,6 @@ export default async function RootLayout({ children, params }: LayoutProps) {
           href="https://ik.imagekit.io"
           crossOrigin="anonymous"
         />
-        <link rel="dns-prefetch" href="https://api.dicebear.com" />
         {/* Prefetch ImageKit resources */}
         <link rel="dns-prefetch" href="https://ik.imagekit.io" />
       </head>

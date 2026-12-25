@@ -3,86 +3,62 @@
 import { gsap } from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { SplitText } from "gsap/SplitText";
-import type React from "react";
 import { useEffect, useRef } from "react";
 
 gsap.registerPlugin(SplitText, ScrambleTextPlugin);
 
-export interface ScrambledTextProps {
-  radius?: number;
-  duration?: number;
-  speed?: number;
-  scrambleChars?: string;
-  className?: string;
-  style?: React.CSSProperties;
-  children: React.ReactNode;
-}
+const RADIUS = 50;
 
-const ScrambledText: React.FC<ScrambledTextProps> = ({
-  radius = 100,
-  duration = 1.2,
-  speed = 0.5,
-  scrambleChars = ".:",
-  className = "",
-  style = {},
-  children,
-}) => {
-  const rootRef = useRef<HTMLDivElement | null>(null);
+/** Text whose characters scramble as the pointer passes over them. */
+export default function ScrambledText({ children }: { children: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!rootRef.current) return;
+    const root = rootRef.current;
+    if (!root) return;
 
-    const split = SplitText.create(rootRef.current.querySelector("p"), {
+    const split = SplitText.create(root.querySelector("p"), {
       type: "chars",
       charsClass: "inline-block will-change-transform",
     });
-
-    split.chars.forEach((el) => {
-      const c = el as HTMLElement;
-      gsap.set(c, { attr: { "data-content": c.innerHTML } });
-    });
+    const chars = split.chars as HTMLElement[];
+    for (const char of chars) char.dataset.content = char.innerHTML;
 
     const handleMove = (e: PointerEvent) => {
-      split.chars.forEach((el) => {
-        const c = el as HTMLElement;
-        const { left, top, width, height } = c.getBoundingClientRect();
-        const dx = e.clientX - (left + width / 2);
-        const dy = e.clientY - (top + height / 2);
-        const dist = Math.hypot(dx, dy);
+      for (const char of chars) {
+        const { left, top, width, height } = char.getBoundingClientRect();
+        const distance = Math.hypot(
+          e.clientX - (left + width / 2),
+          e.clientY - (top + height / 2),
+        );
+        if (distance >= RADIUS) continue;
 
-        if (dist < radius) {
-          gsap.to(c, {
-            overwrite: true,
-            duration: duration * (1 - dist / radius),
-            scrambleText: {
-              text: c.dataset.content || "",
-              chars: scrambleChars,
-              speed,
-            },
-            ease: "none",
-          });
-        }
-      });
+        gsap.to(char, {
+          overwrite: true,
+          duration: 1.2 * (1 - distance / RADIUS),
+          scrambleText: {
+            text: char.dataset.content || "",
+            chars: ".:",
+            speed: 0.5,
+          },
+          ease: "none",
+        });
+      }
     };
 
-    const el = rootRef.current;
-    el.addEventListener("pointermove", handleMove);
-
+    root.addEventListener("pointermove", handleMove);
     return () => {
-      el.removeEventListener("pointermove", handleMove);
+      root.removeEventListener("pointermove", handleMove);
       split.revert();
     };
-  }, [radius, duration, speed, scrambleChars]);
+  }, []);
 
   return (
     <div
       ref={rootRef}
-      className={`max-w-[800px] font-mono text-[clamp(14px,4vw,32px)] text-white ${className}`}
-      style={style}
+      className="max-w-[800px] font-mono text-[clamp(14px,4vw,32px)] text-white"
     >
       <p>{children}</p>
     </div>
   );
-};
-
-export default ScrambledText;
+}

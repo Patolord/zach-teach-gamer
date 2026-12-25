@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 
-// The WebGL fluid simulation is ~1400 lines; load it only when it will run.
+// The WebGL fluid simulation is heavy, so load it only when it will run.
 const SplashCursor = dynamic(() => import("./SplashCursor"), { ssr: false });
 
 // Pages where SplashCursor should be disabled (the map has its own pointer UX)

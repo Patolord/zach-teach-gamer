@@ -3,34 +3,32 @@
 import { X } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { brandLogoSrc } from "@/lib/brand-logo";
 
-interface ModalProps {
-  isOpen: boolean;
+function Modal({
+  onClose,
+  title,
+  lastUpdated,
+  children,
+}: {
   onClose: () => void;
   title: string;
-  children: React.ReactNode;
-}
-
-function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  lastUpdated: string;
+  children: ReactNode;
+}) {
   const t = useTranslations("footer");
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
       <button
         type="button"
         aria-label={t("closeModal")}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm cursor-default"
         onClick={onClose}
       />
-
-      {/* Modal Content */}
       <div className="relative z-10 w-full max-w-2xl max-h-[80vh] mx-4 bg-gray-900 border border-gray-700 rounded-xl shadow-2xl overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
           <h2 className="text-xl font-bold text-white">{title}</h2>
           <button
@@ -42,10 +40,11 @@ function Modal({ isOpen, onClose, title, children }: ModalProps) {
             <X className="w-5 h-5" />
           </button>
         </div>
-
-        {/* Body */}
         <div className="p-6 overflow-y-auto max-h-[calc(80vh-80px)] text-gray-300 prose prose-invert prose-sm">
-          {children}
+          <div className="space-y-4">
+            <p className="text-sm text-gray-400">{lastUpdated}</p>
+            {children}
+          </div>
         </div>
       </div>
     </div>
@@ -63,25 +62,6 @@ const termsSections = [
   "contact",
 ] as const;
 
-function TermsOfServiceContent() {
-  const t = useTranslations("footer.terms");
-
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-gray-400">{t("lastUpdated")}</p>
-
-      {termsSections.map((section) => (
-        <section key={section}>
-          <h3 className="text-lg font-semibold text-white mb-2">
-            {t(`sections.${section}.title`)}
-          </h3>
-          <p>{t(`sections.${section}.body`)}</p>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 const privacySections = [
   "collection",
   "usage",
@@ -94,75 +74,78 @@ const privacySections = [
   "contact",
 ] as const;
 
-const privacyUsageItems = [
-  "provide",
-  "transactions",
-  "promotions",
-  "respond",
-  "analyze",
-] as const;
+/** Privacy sections that are an intro plus a bullet list. */
+const privacyLists = {
+  usage: ["provide", "transactions", "promotions", "respond", "analyze"],
+  rights: ["access", "correct", "delete", "object", "portability"],
+} as const;
 
-const privacyRightsItems = [
-  "access",
-  "correct",
-  "delete",
-  "object",
-  "portability",
-] as const;
-
-function PrivacyPolicyContent() {
-  const t = useTranslations("footer.privacy");
-
+function LegalSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-gray-400">{t("lastUpdated")}</p>
-
-      {privacySections.map((section) => (
-        <section key={section}>
-          <h3 className="text-lg font-semibold text-white mb-2">
-            {t(`sections.${section}.title`)}
-          </h3>
-          {section === "usage" ? (
-            <>
-              <p>{t("sections.usage.intro")}</p>
-              <ul className="list-disc list-inside mt-2 space-y-1">
-                {privacyUsageItems.map((item) => (
-                  <li key={item}>{t(`sections.usage.items.${item}`)}</li>
-                ))}
-              </ul>
-            </>
-          ) : section === "rights" ? (
-            <>
-              <p>{t("sections.rights.intro")}</p>
-              <ul className="list-disc list-inside mt-2 space-y-1">
-                {privacyRightsItems.map((item) => (
-                  <li key={item}>{t(`sections.rights.items.${item}`)}</li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>{t(`sections.${section}.body`)}</p>
-          )}
-        </section>
-      ))}
-    </div>
+    <section>
+      <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>
+      {children}
+    </section>
   );
+}
+
+function BulletList({ intro, items }: { intro: string; items: string[] }) {
+  return (
+    <>
+      <p>{intro}</p>
+      <ul className="list-disc list-inside mt-2 space-y-1">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function TermsContent() {
+  const t = useTranslations("footer.terms");
+  return termsSections.map((id) => (
+    <LegalSection key={id} title={t(`sections.${id}.title`)}>
+      <p>{t(`sections.${id}.body`)}</p>
+    </LegalSection>
+  ));
+}
+
+function PrivacyContent() {
+  const t = useTranslations("footer.privacy");
+  return privacySections.map((id) => (
+    <LegalSection key={id} title={t(`sections.${id}.title`)}>
+      {id === "usage" ? (
+        <BulletList
+          intro={t("sections.usage.intro")}
+          items={privacyLists.usage.map((item) =>
+            t(`sections.usage.items.${item}`),
+          )}
+        />
+      ) : id === "rights" ? (
+        <BulletList
+          intro={t("sections.rights.intro")}
+          items={privacyLists.rights.map((item) =>
+            t(`sections.rights.items.${item}`),
+          )}
+        />
+      ) : (
+        <p>{t(`sections.${id}.body`)}</p>
+      )}
+    </LegalSection>
+  ));
 }
 
 export default function Footer() {
   const t = useTranslations("footer");
   const locale = useLocale();
-  const [termsOpen, setTermsOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [visitorCount, setVisitorCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Increment and fetch visitor count
-    fetch("/api/visitor-count", { method: "POST" })
-      .then((res) => res.json())
-      .then((data) => setVisitorCount(data.count))
-      .catch(() => setVisitorCount(null));
-  }, []);
+  const [openDoc, setOpenDoc] = useState<"terms" | "privacy" | null>(null);
 
   return (
     <>
@@ -194,7 +177,7 @@ export default function Footer() {
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs md:justify-end md:text-sm">
                 <button
                   type="button"
-                  onClick={() => setTermsOpen(true)}
+                  onClick={() => setOpenDoc("terms")}
                   className="text-gray-400 hover:text-white transition-colors underline-offset-2 hover:underline"
                 >
                   {t("links.terms")}
@@ -202,39 +185,26 @@ export default function Footer() {
                 <span className="text-gray-600">|</span>
                 <button
                   type="button"
-                  onClick={() => setPrivacyOpen(true)}
+                  onClick={() => setOpenDoc("privacy")}
                   className="text-gray-400 hover:text-white transition-colors underline-offset-2 hover:underline"
                 >
                   {t("links.privacy")}
                 </button>
               </div>
-              {visitorCount !== null && (
-                <p className="text-xs text-gray-500">
-                  {t("visitors", { count: visitorCount })}
-                </p>
-              )}
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Terms of Service Modal */}
-      <Modal
-        isOpen={termsOpen}
-        onClose={() => setTermsOpen(false)}
-        title={t("terms.title")}
-      >
-        <TermsOfServiceContent />
-      </Modal>
-
-      {/* Privacy Policy Modal */}
-      <Modal
-        isOpen={privacyOpen}
-        onClose={() => setPrivacyOpen(false)}
-        title={t("privacy.title")}
-      >
-        <PrivacyPolicyContent />
-      </Modal>
+      {openDoc && (
+        <Modal
+          onClose={() => setOpenDoc(null)}
+          title={t(`${openDoc}.title`)}
+          lastUpdated={t(`${openDoc}.lastUpdated`)}
+        >
+          {openDoc === "terms" ? <TermsContent /> : <PrivacyContent />}
+        </Modal>
+      )}
     </>
   );
 }

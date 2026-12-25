@@ -1,31 +1,29 @@
-// Centralized Cal.com configuration
-// All event types and shared settings are defined here
+import { getCalApi } from "@calcom/embed-react";
+import { useEffect } from "react";
+
+const layout = "month_view" as const;
 
 export const CAL_CONFIG = {
-  // Cal.com username - embeds profile page where users choose an event
+  // Embeds the profile page, where visitors choose an event
   username: "teachergamer",
-
-  // Shared UI settings for all embeds
-  ui: {
-    hideEventTypeDetails: false,
-    layout: "month_view" as const,
-  },
-
-  // Shared styles for calendar embeds
-  styles: {
-    width: "100%",
-    height: "100%",
-    overflow: "scroll",
-  },
 } as const;
 
-// Helper to get cal link config object
-export const getCalConfig = () => ({
-  layout: CAL_CONFIG.ui.layout,
-});
+export const getCalConfig = () => ({ layout });
 
-// Helper to get UI config for getCalApi
-export const getCalUIConfig = () => ({
-  hideEventTypeDetails: CAL_CONFIG.ui.hideEventTypeDetails,
-  layout: CAL_CONFIG.ui.layout,
-});
+export const getCalUIConfig = () => ({ hideEventTypeDetails: false, layout });
+
+/** Spread on a <button> to open the booking popup. Pair with `useCalEmbed`. */
+export const calProps = {
+  "data-cal-namespace": CAL_CONFIG.username,
+  "data-cal-link": CAL_CONFIG.username,
+  "data-cal-config": JSON.stringify(getCalConfig()),
+};
+
+/** Loads the Cal.com embed and applies the shared UI settings. */
+export function useCalEmbed() {
+  useEffect(() => {
+    getCalApi({ namespace: CAL_CONFIG.username }).then((cal) =>
+      cal("ui", getCalUIConfig()),
+    );
+  }, []);
+}

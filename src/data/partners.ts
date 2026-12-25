@@ -1,27 +1,18 @@
+import type { Messages } from "next-intl";
+
 /**
  * Logos live in /public/partners/*. Add rows as you onboard organizations.
  * Descriptions live in `messages/<locale>/partners.json` under `organizations.<id>`.
  */
 
-export type PartnerId =
-  | "daVinciLifeSkills"
-  | "teacherGamerBrasil"
-  | "gambitoDoRei"
-  | "vitaEquilibrium"
-  | "upcraftCrew"
-  | "rpgDojo"
-  | "gaiaKids"
-  | "heroWorkshop"
-  | "undiscoveredCountry";
-
-export type PartnerEntry = {
-  /** Stable key for `partners.organizations.<id>` in the message files */
-  id: PartnerId;
+type PartnerEntry = {
+  id: keyof Messages["partners"]["organizations"];
   name: string;
-  /** Path under `public/` e.g. `/partners/acme.png` — omit until logo is available */
-  logoSrc?: string;
+  /** Path under `public/` */
+  logoSrc: string;
+  /** Optical size correction */
   logoClassName?: string;
-  website?: string;
+  website: string;
 };
 
 export const partnerOrganizations: PartnerEntry[] = [

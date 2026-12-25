@@ -43,12 +43,15 @@ export async function getProductDownloadUrl(
     throw new Error(`${product.envName} is not configured`);
   }
 
+  // 7 days is the longest Vercel allows; stay a minute under it. The token needs
+  // it too: it defaults to 1 hour, and a link can't outlive its token.
+  const validUntil = Date.now() + 1000 * 60 * (60 * 24 * 7 - 1);
+
   const signedToken = await issueSignedToken({
     pathname: product.blobPath,
     operations: ["get"],
+    validUntil,
   });
-
-  const validUntil = Date.now() + 1000 * 60 * 60 * 24 * 7;
 
   const { presignedUrl } = await presignUrl(signedToken, {
     access: "private",

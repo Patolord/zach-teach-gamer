@@ -1,25 +1,19 @@
 "use client";
 
 import { Quote } from "lucide-react";
-import { useRandomTestimonial } from "@/hooks/useRandomTestimonials";
+import { useRandomTestimonials } from "@/hooks/useRandomTestimonials";
 import type { TestimonialTag } from "@/lib/testimonials";
 
-type Props = {
-  tags?: readonly TestimonialTag[];
-  className?: string;
-};
+type Props = { tags: readonly TestimonialTag[] };
 
-export default function RandomTestimonialQuote({
-  tags,
-  className = "",
-}: Props) {
-  const testimonial = useRandomTestimonial(tags);
+export default function RandomTestimonialQuote({ tags }: Props) {
+  const [testimonial] = useRandomTestimonials(1, tags);
 
   if (!testimonial) return null;
 
   return (
     <div
-      className={`relative rounded-xl p-4 border backdrop-blur-sm max-w-xl ${className}`}
+      className="relative rounded-xl p-4 border backdrop-blur-sm max-w-xl"
       style={{
         backgroundColor: "rgba(26, 26, 31, 0.5)",
         borderColor: "var(--color-accent-glow)",

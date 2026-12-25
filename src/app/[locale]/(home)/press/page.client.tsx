@@ -3,34 +3,28 @@
 import { ExternalLink, Newspaper } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { MEDIA } from "@/lib/media";
 
-const featuredPress = [
+const logoPress = [
   {
-    id: 1,
-    outlet: "i-News",
-    title:
-      "Role-play games like Dungeons & Dragons in the classroom help children learn — and explore their identity",
-    subtitle:
-      "Teacher Zach Reznichek believes role-play board games are a vital education tool — and can help improve life skills",
-    image: "https://ik.imagekit.io/TeacherGamer/Gallery/IMG_2936bb.jpg",
-    link: "https://inews.co.uk/news/education/role-play-games-dungeons-and-dragons-explained-children-learning-769134",
-  },
-  {
-    id: 2,
     outlet: "IndieGoGo Campaign",
-    title: "Teacher-Gamer Handbook",
     logo: "/indiegogo-squarelogo-1560459490944.png",
+    logoAlt: "IndieGoGo",
+    logoShape: "aspect-2/1",
     link: "https://www.indiegogo.com/en/projects/zacharyreznichek/teacher-gamer-handbook#/",
   },
   {
-    id: 3,
     outlet: "HundrED Innovations",
-    title: "Teacher-Gamer Revolution",
     logo: "/hundred.jpg",
+    logoAlt: "HundrED",
+    logoShape: "aspect-square",
     link: "https://hundred.org/en/innovations/teacher-gamer-revolution",
   },
 ];
+
+const newspaperTitle =
+  "Role-play games like Dungeons & Dragons in the classroom help children learn — and explore their identity";
 
 // Outlet names and titles are proper names; descriptions and dates live in messages/*/press.json
 const morePress = [
@@ -57,6 +51,30 @@ const morePress = [
   },
 ] as const;
 
+function PressCard({
+  link,
+  outlet,
+  children,
+}: {
+  link: string;
+  outlet: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group block"
+    >
+      <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-accent/30 transition-all duration-300 hover:bg-white/8 overflow-hidden h-full flex flex-col">
+        {children}
+        <p className="px-5 pb-5 text-white/40 text-sm italic">{outlet}</p>
+      </div>
+    </a>
+  );
+}
+
 export default function PressPage() {
   const t = useTranslations("press");
 
@@ -66,13 +84,9 @@ export default function PressPage() {
         className="fixed inset-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: `url('${MEDIA.backgrounds.research}')` }}
       />
-      <div
-        className="fixed inset-0"
-        style={{ backgroundColor: "rgba(26, 26, 31, 0.6)" }}
-      />
+      <div className="fixed inset-0 bg-background/60" />
 
       <div className="relative z-10">
-        {/* Hero Section */}
         <section className="relative pt-12 pb-8 lg:pt-30 lg:pb-12 overflow-hidden">
           <div className="container mx-auto px-4 relative z-10">
             <div className="text-center max-w-4xl mx-auto">
@@ -93,101 +107,53 @@ export default function PressPage() {
             </div>
           </div>
         </section>
-
-        {/* Featured Press - 3 card row */}
         <section className="container mx-auto px-4 pt-8 pb-16 max-w-6xl">
           <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-white/40 mb-8">
             {t("featured.heading")}
           </h2>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {/* i-News Card */}
-            <a
-              href={featuredPress[0].link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group block"
+            <PressCard
+              link="https://inews.co.uk/news/education/role-play-games-dungeons-and-dragons-explained-children-learning-769134"
+              outlet="i-News"
             >
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-accent/30 transition-all duration-300 hover:bg-white/8 overflow-hidden h-full flex flex-col">
-                <div className="p-5 flex-1 flex flex-col">
-                  <h3 className="text-lg font-bold text-white group-hover:text-accent transition-colors leading-snug mb-3">
-                    {featuredPress[0].title}
-                  </h3>
-                  <p className="text-white/50 text-sm leading-relaxed mb-4">
-                    {featuredPress[0].subtitle}
-                  </p>
-                  <div className="relative w-full aspect-4/3 rounded-xl overflow-hidden mt-auto">
-                    <Image
-                      src={featuredPress[0].image ?? ""}
-                      alt={featuredPress[0].title}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-                <div className="px-5 pb-5 pt-3">
-                  <p className="text-white/40 text-sm italic">
-                    {featuredPress[0].outlet}
-                  </p>
+              <div className="p-5 pb-8 flex-1 flex flex-col">
+                <h3 className="text-lg font-bold text-white group-hover:text-accent transition-colors leading-snug mb-3">
+                  {newspaperTitle}
+                </h3>
+                <p className="text-white/50 text-sm leading-relaxed mb-4">
+                  Teacher Zach Reznichek believes role-play board games are a
+                  vital education tool — and can help improve life skills
+                </p>
+                <div className="relative w-full aspect-4/3 rounded-xl overflow-hidden mt-auto">
+                  <Image
+                    src="https://ik.imagekit.io/TeacherGamer/Gallery/IMG_2936bb.jpg"
+                    alt={newspaperTitle}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
                 </div>
               </div>
-            </a>
+            </PressCard>
 
-            {/* IndieGoGo Card */}
-            <a
-              href={featuredPress[1].link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group block"
-            >
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-accent/30 transition-all duration-300 hover:bg-white/8 overflow-hidden h-full flex flex-col">
+            {logoPress.map(({ link, outlet, logo, logoAlt, logoShape }) => (
+              <PressCard key={outlet} link={link} outlet={outlet}>
                 <div className="flex-1 flex items-center justify-center p-8">
-                  <div className="relative w-full max-w-[220px] aspect-2/1">
+                  <div className={`relative w-full max-w-[220px] ${logoShape}`}>
                     <Image
-                      src={featuredPress[1].logo ?? ""}
-                      alt="IndieGoGo"
+                      src={logo}
+                      alt={logoAlt}
                       fill
                       className="object-contain"
+                      sizes="220px"
                     />
                   </div>
                 </div>
-                <div className="px-5 pb-5">
-                  <p className="text-white/40 text-sm italic">
-                    {featuredPress[1].outlet}
-                  </p>
-                </div>
-              </div>
-            </a>
-
-            {/* HundrED Card */}
-            <a
-              href={featuredPress[2].link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group block"
-            >
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-accent/30 transition-all duration-300 hover:bg-white/8 overflow-hidden h-full flex flex-col">
-                <div className="flex-1 flex items-center justify-center p-8">
-                  <div className="relative w-full max-w-[220px] aspect-square">
-                    <Image
-                      src={featuredPress[2].logo ?? ""}
-                      alt="HundrED"
-                      fill
-                      className="object-contain"
-                    />
-                  </div>
-                </div>
-                <div className="px-5 pb-5">
-                  <p className="text-white/40 text-sm italic">
-                    {featuredPress[2].outlet}
-                  </p>
-                </div>
-              </div>
-            </a>
+              </PressCard>
+            ))}
           </div>
         </section>
-
-        {/* More Press */}
         <section className="container mx-auto px-4 pb-16 max-w-4xl">
           <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-white/40 mb-8">
             {t("more.heading")}
@@ -238,8 +204,6 @@ export default function PressPage() {
             ))}
           </div>
         </section>
-
-        {/* Footer Spacing */}
         <div className="h-20" />
       </div>
     </div>

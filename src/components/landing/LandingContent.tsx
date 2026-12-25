@@ -10,14 +10,11 @@ import { Link } from "@/i18n/navigation";
 import { brandLogoSrc } from "@/lib/brand-logo";
 
 type Props = {
-  onButtonClick?: () => void;
-  isLoading?: boolean;
+  onButtonClick: () => void;
+  isLoading: boolean;
 };
 
-export default function LandingContent({
-  onButtonClick,
-  isLoading = false,
-}: Props) {
+export default function LandingContent({ onButtonClick, isLoading }: Props) {
   const t = useTranslations("landing");
   const locale = useLocale();
   const [hasWatchedIntro, setHasWatchedIntro] = useState(false);
@@ -64,30 +61,9 @@ export default function LandingContent({
         key={locale}
         className="pb-30 text-lg sm:text-xl md:text-2xl px-2 text-center text-shadow-subtitle flex flex-col gap-2"
       >
-        <ScrambledText
-          radius={50}
-          duration={1.2}
-          speed={0.5}
-          scrambleChars=".:"
-        >
-          {t("tagline1")}
-        </ScrambledText>
-        <ScrambledText
-          radius={50}
-          duration={1.2}
-          speed={0.5}
-          scrambleChars=".:"
-        >
-          {t("tagline2")}
-        </ScrambledText>
-        <ScrambledText
-          radius={50}
-          duration={1.2}
-          speed={0.5}
-          scrambleChars=".:"
-        >
-          {t("tagline3")}
-        </ScrambledText>
+        {(["tagline1", "tagline2", "tagline3"] as const).map((key) => (
+          <ScrambledText key={key}>{t(key)}</ScrambledText>
+        ))}
       </div>
 
       <button

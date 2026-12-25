@@ -4,21 +4,7 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en-CA";
 
-/** Per-locale presentation details used by the toggle, sitemap and layout. */
-export const localeMeta: Record<
-  Locale,
-  { label: string; shortLabel: string; region: string; timeZone: string }
-> = {
-  "en-CA": {
-    label: "English (Canada)",
-    shortLabel: "EN",
-    region: "Canada",
-    timeZone: "America/Toronto",
-  },
-  "pt-BR": {
-    label: "Português (Brasil)",
-    shortLabel: "PT",
-    region: "Brasil",
-    timeZone: "America/Sao_Paulo",
-  },
+export const timeZones: Record<Locale, string> = {
+  "en-CA": "America/Toronto",
+  "pt-BR": "America/Sao_Paulo",
 };

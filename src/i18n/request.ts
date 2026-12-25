@@ -1,6 +1,6 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import { localeMeta } from "./config";
+import { timeZones } from "./config";
 import { routing } from "./routing";
 
 /**
@@ -21,6 +21,6 @@ export default getRequestConfig(async ({ requestLocale }) => {
   return {
     locale,
     messages,
-    timeZone: localeMeta[locale].timeZone,
+    timeZone: timeZones[locale],
   };
 });

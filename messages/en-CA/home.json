@@ -25,20 +25,7 @@
     },
     "framework": "A complete framework to bring the power of role-playing into education.",
     "cta": "Get the Handbook",
-    "shopNow": "SHOP NOW",
     "cardLabel": "Shop Section Card"
-  },
-  "socialProof": {
-    "avatarAlt": "User {n}",
-    "text": "<strong>1,000+</strong> families trust us for safe, educational play"
-  },
-  "nav": {
-    "courses": "Courses",
-    "calendar": "Calendar",
-    "shop": "Shop",
-    "contact": "Contact",
-    "training": "Training",
-    "shopNow": "Shop Now"
   },
   "testimonials": {
     "title": "Testimonials",
