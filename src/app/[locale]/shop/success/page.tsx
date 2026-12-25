@@ -243,7 +243,12 @@ export default async function SuccessPage({
             {needsSupport ? (
               <Button
                 size="lg"
-                className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                variant={order.status === "expired" ? "outline" : "default"}
+                className={
+                  order.status === "expired"
+                    ? "w-full border-white/30 text-white hover:bg-white/10 font-bold"
+                    : "w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                }
                 asChild
               >
                 <Link href="/contact">{t("success.contactSupport")}</Link>
