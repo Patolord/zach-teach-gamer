@@ -9,14 +9,14 @@ import {
   Star,
 } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { calProps, useCalEmbed } from "@/components/home/calendar/cal-config";
 import PageShell from "@/components/shared/PageShell";
 import { Button } from "@/components/ui/button";
 import { WORKSHOP_HOST_SURVEY_URL } from "@/config/surveys";
 import { workshopPosters } from "@/data/workshop-posters";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
 
 /** Card with a shimmering lime-to-gold border. */
@@ -43,6 +43,7 @@ const gradientText =
 
 export default function WorkshopsPage() {
   const t = useTranslations("workshops");
+  const locale = useLocale();
 
   useCalEmbed();
 
@@ -128,7 +129,10 @@ export default function WorkshopsPage() {
             {t("hostSurvey.eyebrow")}
           </p>
           <a
-            href={WORKSHOP_HOST_SURVEY_URL}
+            href={
+              WORKSHOP_HOST_SURVEY_URL ||
+              getPathname({ href: "/contact", locale })
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="group flex flex-col sm:flex-row sm:items-center gap-5 rounded-xl border-2 border-primary-light/50 bg-white/10 px-5 py-6 sm:px-6 sm:py-7 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:bg-accent hover:shadow-[0_0_24px_rgba(218,255,13,0.25)]"

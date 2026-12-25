@@ -5,9 +5,11 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -105,20 +107,37 @@ function PlaceModal({
   children: ReactNode;
 }) {
   const styles = placeStyles[type];
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // showModal() keeps focus inside, closes on Escape, and close() hands focus
+  // back to the pin that opened it.
+  useEffect(() => {
+    dialogRef.current?.showModal();
+    closeButtonRef.current?.focus();
+  }, []);
+  const close = () => dialogRef.current?.close();
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none flex items-center justify-center bg-transparent p-4 text-lighter backdrop:bg-transparent"
+    >
       <button
         type="button"
         aria-label={closeLabel}
+        tabIndex={-1}
         className="absolute inset-0 bg-background/60 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={close}
       />
       <div
         className={`relative bg-linear-to-br to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border shadow-2xl animate-in zoom-in-95 duration-200 ${styles.modal}`}
       >
         <button
+          ref={closeButtonRef}
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label={closeLabel}
           className="absolute top-4 right-4 text-lighter/60 hover:text-lighter transition-colors"
         >
@@ -136,7 +155,7 @@ function PlaceModal({
         </div>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -366,7 +385,9 @@ export default function TeachersMapPage() {
     coordinates: place.item.coordinates,
     onMouseEnter: () => setHovered(place),
     onMouseLeave: () => setHovered(null),
-    onFocus: () => setHovered(place),
+    onFocus: (event: FocusEvent) => {
+      if (event.currentTarget.matches(":focus-visible")) setHovered(place);
+    },
     onBlur: () => setHovered(null),
     onClick: () => setSelected(place),
     onKeyDown: (event: KeyboardEvent) => {

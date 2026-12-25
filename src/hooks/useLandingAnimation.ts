@@ -12,7 +12,7 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { landingVideoUrl } from "@/lib/landing-video";
 
-/** How long a click waits for the video before going straight to /home. */
+/** How long the video may make no progress before we go straight to /home. */
 const VIDEO_WAIT_MS = 4000;
 
 /** Calls `callback` once the video can play or has failed to load. */
@@ -197,20 +197,29 @@ export function useLandingAnimation() {
     const { signal } = controller;
     introAbort.current = controller;
 
+    // Runs until the video ends, so a stall at any point can't trap the visitor.
     let stopWaiting = () => {};
-    const timeout = setTimeout(() => {
-      stopWaiting();
-      goHome();
-    }, VIDEO_WAIT_MS);
+    let watchdog: ReturnType<typeof setTimeout>;
+    const armWatchdog = () => {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        // Browsers may pause the video in a background tab; that is no stall.
+        if (document.hidden) {
+          armWatchdog();
+          return;
+        }
+        stopWaiting();
+        goHome();
+      }, VIDEO_WAIT_MS);
+    };
+    armWatchdog();
+    video.addEventListener("timeupdate", armWatchdog, { signal });
     signal.addEventListener("abort", () => {
       stopWaiting();
-      clearTimeout(timeout);
+      clearTimeout(watchdog);
     });
     // Runs its callback right away when the video is already loaded.
-    stopWaiting = whenSettled(video, () => {
-      clearTimeout(timeout);
-      startVideo(video, signal);
-    });
+    stopWaiting = whenSettled(video, () => startVideo(video, signal));
     // Retry if the first load never got going.
     if (video.readyState === 0) video.load();
   }, [startVideo, goHome]);
