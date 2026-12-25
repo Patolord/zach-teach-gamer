@@ -7,7 +7,6 @@
   },
   "legend": {
     "teacher": "Localização de Professor",
-    "workshop": "Workshop",
     "hint": "Clique no marcador para ver detalhes"
   },
   "tooltip": {
@@ -32,12 +31,6 @@
     "connectWith": "Conecte-se com {name}",
     "emailAria": "Enviar e-mail para {name}",
     "profileAria": "{name} no {platform}"
-  },
-  "workshopModal": {
-    "closeAria": "Fechar detalhes do workshop",
-    "details": "Detalhes do Workshop",
-    "expect": "O Que Esperar",
-    "viewWorkshops": "Ver Workshops"
   },
   "specialties": {
     "teacherTraining": "Formação de Professores",
@@ -92,18 +85,5 @@
     "tgIntroLevel1Level2": "Teacher-Gamer — Introdução, Nível 1 e Nível 2",
     "daVinciIntroLevel1Level2": "Da Vinci Life Skills — Introdução, Nível 1 e Nível 2",
     "doctorateEducationalLeadership": "Doutorado em Liderança Educacional — ensino médio e aprendizagem baseada em jogos; ênfase em aquisição de habilidades por meio da aprendizagem baseada em jogos"
-  },
-  "workshops": {
-    "columbusOh2026": {
-      "title": "Missão de Workshop Teacher-Gamer",
-      "dateLabel": "11 a 21 de junho de 2026",
-      "statusLabel": "Workshop de Exemplo",
-      "description": "Uma parada de exemplo do workshop presencial Teacher-Gamer, com prática de facilitação com RPG, aprendizagem baseada em jogos e vivência em comunidade.",
-      "highlights": {
-        "live": "Sessões de workshop ao vivo",
-        "practice": "Prática de facilitação com RPG",
-        "method": "Metodologia Teacher-Gamer"
-      }
-    }
   }
 }

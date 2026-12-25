@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Award, CalendarDays, Mail, MapPin, X } from "lucide-react";
+import { ArrowLeft, Award, Mail, MapPin, X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
@@ -21,12 +21,7 @@ import {
 } from "react-simple-maps";
 import { Discord, Instagram, Linkedin } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
-import {
-  type Teacher,
-  teacherLocations,
-  type Workshop,
-  workshopLocations,
-} from "@/data/map-locations";
+import { type Teacher, teacherLocations } from "@/data/map-locations";
 import { Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
 
@@ -45,48 +40,22 @@ const totalCertificates = teacherLocations.reduce(
   0,
 );
 
-/** A teacher or workshop pin; only one is hovered or selected at a time. */
-type Place =
-  { type: "teacher"; item: Teacher } | { type: "workshop"; item: Workshop };
-
-const placeStyles = {
-  teacher: {
-    text: "text-accent",
-    pin: "bg-accent",
-    tooltip: "border-accent/30",
-    modal: "from-dark border-accent/30",
-    chip: "bg-accent/15 border-accent/25",
-  },
-  workshop: {
-    text: "text-secondary",
-    pin: "bg-secondary",
-    tooltip: "border-secondary/40",
-    modal: "from-secondary/15 via-dark border-secondary/40",
-    chip: "bg-secondary/15 border-secondary/30",
-  },
-};
-
 function firstName(fullName: string) {
   return fullName.replace(/^Dr\.\s+/, "").split(" ")[0];
 }
 
 function Tooltip({
-  type,
   title,
   place,
   children,
 }: {
-  type: Place["type"];
   title: string;
   place: string;
   children: ReactNode;
 }) {
-  const styles = placeStyles[type];
   return (
-    <div
-      className={`absolute top-24 right-4 md:right-8 bg-background/90 backdrop-blur-sm rounded-lg p-4 border pointer-events-none z-50 max-w-xs shadow-xl animate-in fade-in zoom-in-95 duration-200 ${styles.tooltip}`}
-    >
-      <p className={`font-semibold text-lg ${styles.text}`}>{title}</p>
+    <div className="absolute top-24 right-4 md:right-8 bg-background/90 backdrop-blur-sm rounded-lg p-4 border pointer-events-none z-50 max-w-xs shadow-xl animate-in fade-in zoom-in-95 duration-200 border-accent/30">
+      <p className="font-semibold text-lg text-accent">{title}</p>
       <p className="text-lighter/90">{place}</p>
       <p className="text-lighter/60 text-sm mt-1">{children}</p>
     </div>
@@ -94,19 +63,16 @@ function Tooltip({
 }
 
 function PlaceModal({
-  type,
   closeLabel,
   onClose,
   portrait,
   children,
 }: {
-  type: Place["type"];
   closeLabel: string;
   onClose: () => void;
   portrait: ReactNode;
   children: ReactNode;
 }) {
-  const styles = placeStyles[type];
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -131,9 +97,7 @@ function PlaceModal({
         className="absolute inset-0 bg-background/60 backdrop-blur-sm"
         onClick={close}
       />
-      <div
-        className={`relative bg-linear-to-br to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border shadow-2xl animate-in zoom-in-95 duration-200 ${styles.modal}`}
-      >
+      <div className="relative bg-linear-to-br from-dark to-background rounded-2xl p-6 md:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border shadow-2xl animate-in zoom-in-95 duration-200 border-accent/30">
         <button
           ref={closeButtonRef}
           type="button"
@@ -146,9 +110,7 @@ function PlaceModal({
         <div className="flex justify-center mb-6">
           <div className="relative">
             {portrait}
-            <div
-              className={`absolute -bottom-2 -right-2 rounded-full p-2 ${styles.pin}`}
-            >
+            <div className="absolute -bottom-2 -right-2 rounded-full p-2 bg-accent">
               <MapPin className="w-4 h-4 text-background" />
             </div>
           </div>
@@ -174,13 +136,13 @@ function DetailBox({
   );
 }
 
-function Chips({ type, labels }: { type: Place["type"]; labels: string[] }) {
+function Chips({ labels }: { labels: string[] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {labels.map((label) => (
         <li
           key={label}
-          className={`text-xs font-medium text-lighter border rounded-full px-2.5 py-1 ${placeStyles[type].chip}`}
+          className="text-xs font-medium text-lighter border rounded-full px-2.5 py-1 bg-accent/15 border-accent/25"
         >
           {label}
         </li>
@@ -199,7 +161,6 @@ function TeacherModal({
   const t = useTranslations("map");
   return (
     <PlaceModal
-      type="teacher"
       closeLabel={t("teacherModal.closeAria")}
       onClose={onClose}
       portrait={
@@ -223,7 +184,6 @@ function TeacherModal({
       <div className="space-y-4">
         <DetailBox label={t("teacherModal.specialties")}>
           <Chips
-            type="teacher"
             labels={teacher.specialties.map((id) => t(`specialties.${id}`))}
           />
         </DetailBox>
@@ -296,71 +256,10 @@ function TeacherModal({
   );
 }
 
-function WorkshopModal({
-  workshop,
-  onClose,
-}: {
-  workshop: Workshop;
-  onClose: () => void;
-}) {
-  const t = useTranslations("map");
-  return (
-    <PlaceModal
-      type="workshop"
-      closeLabel={t("workshopModal.closeAria")}
-      onClose={onClose}
-      portrait={
-        <div className="flex h-24 w-24 rotate-3 items-center justify-center rounded-2xl border-4 border-secondary/50 bg-secondary/15 shadow-[0_0_28px_rgba(255,159,67,0.22)]">
-          <CalendarDays className="h-11 w-11 text-secondary" />
-        </div>
-      }
-    >
-      <div className="text-center mb-6">
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-secondary">
-          {t(`workshops.${workshop.id}.statusLabel`)}
-        </p>
-        <h2 className="text-2xl font-bold text-lighter mb-1">
-          {t(`workshops.${workshop.id}.title`)}
-        </h2>
-        <p className="text-secondary font-medium">
-          {workshop.city}, {workshop.region}, {workshop.country}
-        </p>
-        <p className="mt-2 text-sm font-semibold text-lighter/80">
-          {t(`workshops.${workshop.id}.dateLabel`)}
-        </p>
-      </div>
-
-      <div className="space-y-4">
-        <DetailBox label={t("workshopModal.details")}>
-          <p className="text-sm leading-relaxed text-lighter/80">
-            {t(`workshops.${workshop.id}.description`)}
-          </p>
-        </DetailBox>
-
-        <DetailBox label={t("workshopModal.expect")}>
-          <Chips
-            type="workshop"
-            labels={workshop.highlights.map((id) =>
-              t(`workshops.${workshop.id}.highlights.${id}`),
-            )}
-          />
-        </DetailBox>
-      </div>
-
-      <Button
-        className="mt-6 w-full bg-secondary hover:bg-secondary/90 text-background font-semibold"
-        asChild
-      >
-        <Link href="/workshops">{t("workshopModal.viewWorkshops")}</Link>
-      </Button>
-    </PlaceModal>
-  );
-}
-
 export default function TeachersMapPage() {
   const t = useTranslations("map");
-  const [selected, setSelected] = useState<Place | null>(null);
-  const [hovered, setHovered] = useState<Place | null>(null);
+  const [selected, setSelected] = useState<Teacher | null>(null);
+  const [hovered, setHovered] = useState<Teacher | null>(null);
   const [particles, setParticles] = useState<CSSProperties[]>([]);
 
   // Generate particles only on client to avoid hydration mismatch
@@ -375,25 +274,25 @@ export default function TeachersMapPage() {
     );
   }, []);
 
-  const isActive = (item: Place["item"]) =>
-    hovered?.item === item || selected?.item === item;
+  const isActive = (teacher: Teacher) =>
+    hovered === teacher || selected === teacher;
 
-  const markerProps = (place: Place, label: string) => ({
+  const markerProps = (teacher: Teacher) => ({
     role: "button",
     tabIndex: 0,
-    "aria-label": label,
-    coordinates: place.item.coordinates,
-    onMouseEnter: () => setHovered(place),
+    "aria-label": `${teacher.name}, ${teacher.city}`,
+    coordinates: teacher.coordinates,
+    onMouseEnter: () => setHovered(teacher),
     onMouseLeave: () => setHovered(null),
     onFocus: (event: FocusEvent) => {
-      if (event.currentTarget.matches(":focus-visible")) setHovered(place);
+      if (event.currentTarget.matches(":focus-visible")) setHovered(teacher);
     },
     onBlur: () => setHovered(null),
-    onClick: () => setSelected(place),
+    onClick: () => setSelected(teacher),
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      setSelected(place);
+      setSelected(teacher);
     },
   });
 
@@ -435,13 +334,7 @@ export default function TeachersMapPage() {
 
             {/* Teacher Markers */}
             {teacherLocations.map((teacher) => (
-              <Marker
-                key={teacher.id}
-                {...markerProps(
-                  { type: "teacher", item: teacher },
-                  `${teacher.name}, ${teacher.city}`,
-                )}
-              >
+              <Marker key={teacher.id} {...markerProps(teacher)}>
                 <g
                   transform="translate(-12, -24)"
                   style={{ cursor: "pointer" }}
@@ -474,85 +367,20 @@ export default function TeachersMapPage() {
                 </g>
               </Marker>
             ))}
-
-            {/* Workshop Markers */}
-            {workshopLocations.map((workshop) => (
-              <Marker
-                key={workshop.id}
-                {...markerProps(
-                  { type: "workshop", item: workshop },
-                  `${t(`workshops.${workshop.id}.title`)}, ${workshop.city}`,
-                )}
-              >
-                <g
-                  transform="translate(-14, -30)"
-                  style={{ cursor: "pointer" }}
-                >
-                  <circle
-                    cx="14"
-                    cy="22"
-                    r="10"
-                    fill="none"
-                    stroke="var(--color-secondary)"
-                    strokeWidth="2"
-                    opacity="0.45"
-                    className="animate-ping"
-                    style={{ transformOrigin: "14px 22px" }}
-                  />
-                  <path
-                    d="M14 0 26 8v14L14 30 2 22V8z"
-                    fill={
-                      isActive(workshop)
-                        ? "var(--color-secondary)"
-                        : "var(--color-primary-light)"
-                    }
-                    stroke="var(--color-background)"
-                    strokeWidth="1"
-                  />
-                  <rect
-                    x="8"
-                    y="8"
-                    width="12"
-                    height="12"
-                    rx="2"
-                    fill="var(--color-background)"
-                    opacity="0.9"
-                  />
-                  <path
-                    d="M10 12h8M11 6v4M17 6v4M11 15h2M15 15h2"
-                    fill="none"
-                    stroke="var(--color-white)"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.4"
-                  />
-                </g>
-              </Marker>
-            ))}
           </ZoomableGroup>
         </ComposableMap>
 
-        {hovered?.type === "teacher" && !selected && (
+        {hovered && !selected && (
           <Tooltip
-            type="teacher"
-            title={hovered.item.name}
-            place={`${hovered.item.city}, ${hovered.item.country}`}
+            title={hovered.name}
+            place={`${hovered.city}, ${hovered.country}`}
           >
-            {hovered.item.specialties
+            {hovered.specialties
               .slice(0, 2)
               .map((id) => t(`specialties.${id}`))
               .join(" • ")}
-            {hovered.item.specialties.length > 2 &&
-              ` ${t("tooltip.more", { n: hovered.item.specialties.length - 2 })}`}
-          </Tooltip>
-        )}
-        {hovered?.type === "workshop" && !selected && (
-          <Tooltip
-            type="workshop"
-            title={t(`workshops.${hovered.item.id}.title`)}
-            place={`${hovered.item.city}, ${hovered.item.region}`}
-          >
-            {t(`workshops.${hovered.item.id}.dateLabel`)}
+            {hovered.specialties.length > 2 &&
+              ` ${t("tooltip.more", { n: hovered.specialties.length - 2 })}`}
           </Tooltip>
         )}
 
@@ -563,12 +391,6 @@ export default function TeachersMapPage() {
               <div className="w-4 h-4 rounded-full bg-accent animate-pulse" />
               <span className="text-lighter/70 text-xs">
                 {t("legend.teacher")}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rotate-45 rounded-sm bg-secondary animate-pulse" />
-              <span className="text-lighter/70 text-xs">
-                {t("legend.workshop")}
               </span>
             </div>
           </div>
@@ -660,17 +482,8 @@ export default function TeachersMapPage() {
         </div>
       </div>
 
-      {selected?.type === "teacher" && (
-        <TeacherModal
-          teacher={selected.item}
-          onClose={() => setSelected(null)}
-        />
-      )}
-      {selected?.type === "workshop" && (
-        <WorkshopModal
-          workshop={selected.item}
-          onClose={() => setSelected(null)}
-        />
+      {selected && (
+        <TeacherModal teacher={selected} onClose={() => setSelected(null)} />
       )}
     </main>
   );

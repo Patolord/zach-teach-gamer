@@ -1,10 +1,8 @@
 {
   "tourPopup": {
-    "openAria": "Abrir pôster da Turnê Teacher-Gamer 2026",
+    "openAria": "Abrir pôster do Workshop Teacher-Gamer Nível 1",
     "close": "Fechar",
-    "closePopup": "Fechar janela",
-    "previous": "Mostrar pôster anterior",
-    "next": "Mostrar próximo pôster"
+    "closePopup": "Fechar janela"
   },
   "booking": {
     "open": "Abrir agendamento",

@@ -15,7 +15,7 @@ import { calProps, useCalEmbed } from "@/components/home/calendar/cal-config";
 import PageShell from "@/components/shared/PageShell";
 import { Button } from "@/components/ui/button";
 import { WORKSHOP_HOST_SURVEY_URL } from "@/config/surveys";
-import { workshopPosters } from "@/data/workshop-posters";
+import { workshopPoster } from "@/data/workshop-poster";
 import { getPathname, Link } from "@/i18n/navigation";
 import { MEDIA } from "@/lib/media";
 
@@ -76,55 +76,6 @@ export default function WorkshopsPage() {
       </div>
       <div className="container mx-auto px-4 pb-16">
         <div className="max-w-4xl mx-auto">
-          <ShimmerCard>
-            <div className="relative h-56 sm:h-72 md:h-80 overflow-hidden">
-              <Image
-                src="/tour-workshop-group.png"
-                alt={t("tour.photoAlt")}
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 100vw, 768px"
-              />
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/70" />
-            </div>
-
-            <div className="p-8 md:p-12 text-center space-y-5">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-accent text-background">
-                {t("tour.comingSoon")}
-              </div>
-
-              <h2 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-                {t.rich("tour.title", {
-                  gradient: (chunks) => (
-                    <span className={gradientText}>{chunks}</span>
-                  ),
-                })}
-              </h2>
-
-              <p className="text-lg text-white/60 max-w-xl mx-auto leading-relaxed">
-                {t("tour.description")}
-              </p>
-
-              <div className="flex items-center justify-center gap-6 text-sm text-white/40">
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  {t("tour.region")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays className="w-4 h-4" />
-                  {t("tour.dates")}
-                </span>
-              </div>
-
-              <p className="text-sm text-white/30 italic pt-2">
-                {t("tour.stayTuned")}
-              </p>
-            </div>
-          </ShimmerCard>
-        </div>
-      </div>
-      <div className="container mx-auto px-4 pb-16">
-        <div className="max-w-4xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-accent/90 text-center mb-3">
             {t("hostSurvey.eyebrow")}
           </p>
@@ -158,36 +109,34 @@ export default function WorkshopsPage() {
         </div>
       </div>
       <div className="container mx-auto px-4 pb-16">
-        <div className="max-w-4xl mx-auto space-y-8">
-          {workshopPosters.map((poster, index) => (
-            <ShimmerCard key={poster.src}>
-              <div className="w-full px-4 py-4 text-center">
-                <h2
-                  className={`text-xl md:text-2xl font-bold uppercase tracking-widest ${gradientText}`}
-                >
-                  {t(`posters.items.${poster.id}.title`)}
-                </h2>
-              </div>
-              <Image
-                src={poster.src}
-                alt={t(`posters.items.${poster.id}.alt`)}
-                width={poster.width}
-                height={poster.height}
-                className="w-full h-auto block"
-                sizes="(max-width: 768px) 100vw, 768px"
-                priority={index === 0}
-              />
-              <div className="w-full px-6 py-5 text-center">
-                <button
-                  type="button"
-                  className="text-base md:text-lg font-semibold cursor-pointer hover:underline transition-colors text-accent"
-                  {...calProps}
-                >
-                  {t("posters.cta")}
-                </button>
-              </div>
-            </ShimmerCard>
-          ))}
+        <div className="max-w-4xl mx-auto">
+          <ShimmerCard>
+            <div className="w-full px-4 py-4 text-center">
+              <h2
+                className={`text-xl md:text-2xl font-bold uppercase tracking-widest ${gradientText}`}
+              >
+                {t("poster.title")}
+              </h2>
+            </div>
+            <Image
+              src={workshopPoster.src}
+              alt={t("poster.alt")}
+              width={workshopPoster.width}
+              height={workshopPoster.height}
+              className="w-full h-auto block"
+              sizes="(max-width: 768px) 100vw, 768px"
+              priority
+            />
+            <div className="w-full px-6 py-5 text-center">
+              <button
+                type="button"
+                className="text-base md:text-lg font-semibold cursor-pointer hover:underline transition-colors text-accent"
+                {...calProps}
+              >
+                {t("poster.cta")}
+              </button>
+            </div>
+          </ShimmerCard>
         </div>
       </div>
       <div className="container mx-auto px-4 pb-20">
