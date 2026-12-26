@@ -101,7 +101,17 @@
     "processingTitle": "Payment Processing",
     "exploreCourses": "Explore the Courses",
     "contactSupport": "Contact Support",
-    "incomplete": "Your payment went through, but one of your PDFs isn't ready yet. Refresh this page in a minute, or contact us if it still doesn't appear."
+    "incomplete": "Your payment went through, but one of your PDFs isn't ready yet. Refresh this page in a minute, or contact us if it still doesn't appear.",
+    "emailNote": "We also email this page's link to the address you used at checkout. If you don't see it in a few minutes, check your spam folder.",
+    "downloadFailed": "We couldn't open your PDF just now. Please try again in a minute, or contact us if it keeps happening.",
+    "refundedTitle": "This Order Was Refunded",
+    "refunded": "The downloads for this order are no longer available. If you think this is a mistake, contact us and we'll help.",
+    "expiredTitle": "This Link Has Expired",
+    "expired": "To keep your order private, download links work for 7 days. We can email a new one to the address you used at checkout.",
+    "emailNewLink": "Email Me a New Link",
+    "linkSentTitle": "Check Your Email",
+    "linkSent": "We sent a new link to the address you used at checkout. It can take a few minutes, so check your spam folder too.",
+    "linkFailed": "We couldn't send the email just now. Please try again in a minute, or contact us."
   },
   "cancel": {
     "title": "Your Order Isn't Finished",

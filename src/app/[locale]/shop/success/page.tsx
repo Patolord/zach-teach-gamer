@@ -7,30 +7,34 @@ import { Link } from "@/i18n/navigation";
 import type { LocaleParams } from "@/i18n/params";
 import {
   type DownloadableProductType,
-  getProductDownloadUrl,
   isDownloadableProductType,
+  isProductBlobConfigured,
 } from "@/lib/handbook-download";
 import { MEDIA } from "@/lib/media";
 import { getOrderedDownloads } from "@/lib/order";
+import {
+  isOrderLinkActive,
+  isRefunded,
+  type OrderLinkParams,
+  retrieveOrder,
+} from "@/lib/order-access";
 import { createStripeClient } from "@/lib/stripe";
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
 type SuccessPageProps = {
   params: LocaleParams;
-  searchParams: Promise<{
-    session_id?: string;
-  }>;
+  searchParams: Promise<OrderLinkParams & { notice?: string }>;
 };
 
 type OrderState =
   | {
       status: "ready";
       downloads: { productType: DownloadableProductType; url: string }[];
-      /** Some, but not all, download links could be created. */
+      /** Some, but not all, downloads are available. */
       isIncomplete: boolean;
     }
-  /** Paid, but the download links could not be created. */
+  /** Paid, but none of the downloads are available. */
   | { status: "pending" }
   /** Ordered with a payment method that takes time to clear. */
   | { status: "processing"; isDownload: boolean }
@@ -38,10 +42,16 @@ type OrderState =
   | { status: "failed" }
   /** Paid for something that is not a download. */
   | { status: "thanks" }
+  | { status: "refunded" }
+  /** Paid, but this link is too old to download from. */
+  | { status: "expired" }
   | { status: "unknown" };
 
-/** Order pages are private to the buyer. */
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+/** Order pages are private to the buyer, and so are their addresses. */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
 
 /** The session itself stays "unpaid" whether a payment is in flight or failed. */
 function hasPaymentFailed({ payment_intent }: Stripe.Checkout.Session) {
@@ -52,15 +62,24 @@ function hasPaymentFailed({ payment_intent }: Stripe.Checkout.Session) {
   );
 }
 
-async function getOrderState(sessionId?: string): Promise<OrderState> {
+function getDownloadHref(
+  productType: DownloadableProductType,
+  { session_id = "", expires, signature }: OrderLinkParams,
+) {
+  const query = new URLSearchParams({ session_id, product: productType });
+  if (expires) query.set("expires", expires);
+  if (signature) query.set("signature", signature);
+  return `/api/order/download?${query}`;
+}
+
+async function getOrderState(link: OrderLinkParams): Promise<OrderState> {
+  const sessionId = link.session_id;
   if (!sessionId || !stripeSecretKey) return { status: "unknown" };
 
   const stripe = createStripeClient(stripeSecretKey);
   let session: Stripe.Checkout.Session;
   try {
-    session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ["payment_intent"],
-    });
+    session = await retrieveOrder(stripe, sessionId);
   } catch (error) {
     console.error("Failed to load Stripe success session:", error);
     return { status: "unknown" };
@@ -73,21 +92,20 @@ async function getOrderState(sessionId?: string): Promise<OrderState> {
     if (hasPaymentFailed(session)) return { status: "failed" };
     return { status: "processing", isDownload };
   }
+  if (isRefunded(session)) return { status: "refunded" };
   if (!isDownload) return { status: "thanks" };
+  if (!isOrderLinkActive(session, link, stripeSecretKey)) {
+    return { status: "expired" };
+  }
 
   try {
     const ordered = await getOrderedDownloads(stripe, session);
-    const links = await Promise.all(
-      ordered.map(async (productType) => {
-        try {
-          return { productType, url: await getProductDownloadUrl(productType) };
-        } catch (error) {
-          console.error(`Failed to create ${productType} download:`, error);
-          return null;
-        }
-      }),
-    );
-    const downloads = links.filter((link) => link !== null);
+    const downloads = ordered
+      .filter(isProductBlobConfigured)
+      .map((productType) => ({
+        productType,
+        url: getDownloadHref(productType, link),
+      }));
     if (downloads.length === 0) return { status: "pending" };
     return {
       status: "ready",
@@ -106,6 +124,8 @@ const icons = {
   pending: CheckCircle,
   processing: Clock,
   failed: CircleX,
+  refunded: CircleX,
+  expired: Mail,
   unknown: Mail,
 } as const;
 
@@ -115,6 +135,8 @@ const titleKeys = {
   pending: "success.title",
   processing: "success.processingTitle",
   failed: "success.failedTitle",
+  refunded: "success.refundedTitle",
+  expired: "success.expiredTitle",
   unknown: "success.unknownTitle",
 } as const;
 
@@ -125,12 +147,15 @@ export default async function SuccessPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("shop");
-  const { session_id: sessionId } = await searchParams;
-  const order = await getOrderState(sessionId);
+  const { notice, ...link } = await searchParams;
+  const order = await getOrderState(link);
+  const isLinkSent = order.status === "expired" && notice === "email-sent";
   const Icon = icons[order.status];
   const needsSupport =
     order.status === "pending" ||
     order.status === "failed" ||
+    order.status === "refunded" ||
+    order.status === "expired" ||
     order.status === "unknown" ||
     (order.status === "ready" && order.isIncomplete);
 
@@ -149,7 +174,7 @@ export default async function SuccessPage({
           </div>
 
           <h1 className="text-3xl md:text-4xl font-bold text-white">
-            {t(titleKeys[order.status])}
+            {t(isLinkSent ? "success.linkSentTitle" : titleKeys[order.status])}
           </h1>
 
           <p className="text-white/80 text-lg">
@@ -159,8 +184,24 @@ export default async function SuccessPage({
                 : t("success.ready", { count: order.downloads.length })
               : order.status === "processing" && !order.isDownload
                 ? t("success.processingCourse")
-                : t(`success.${order.status}`)}
+                : t(
+                    isLinkSent ? "success.linkSent" : `success.${order.status}`,
+                  )}
           </p>
+
+          {order.status === "ready" ? (
+            <p className="text-white/80">
+              {notice === "download-failed"
+                ? t("success.downloadFailed")
+                : t("success.emailNote")}
+            </p>
+          ) : null}
+
+          {order.status === "expired" && notice === "email-failed" ? (
+            <p role="alert" className="text-amber-300">
+              {t("success.linkFailed")}
+            </p>
+          ) : null}
 
           <div className="pt-4 space-y-3">
             {order.status === "ready"
@@ -181,10 +222,33 @@ export default async function SuccessPage({
                 ))
               : null}
 
+            {order.status === "expired" && !isLinkSent ? (
+              <form action="/api/order/email" method="post">
+                <input
+                  type="hidden"
+                  name="session_id"
+                  value={link.session_id}
+                />
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                >
+                  <Mail className="w-5 h-5 mr-2" />
+                  {t("success.emailNewLink")}
+                </Button>
+              </form>
+            ) : null}
+
             {needsSupport ? (
               <Button
                 size="lg"
-                className="w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                variant={order.status === "expired" ? "outline" : "default"}
+                className={
+                  order.status === "expired"
+                    ? "w-full border-white/30 text-white hover:bg-white/10 font-bold"
+                    : "w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-bold"
+                }
                 asChild
               >
                 <Link href="/contact">{t("success.contactSupport")}</Link>

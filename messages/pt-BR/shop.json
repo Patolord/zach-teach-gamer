@@ -101,7 +101,17 @@
     "processingTitle": "Pagamento em Processamento",
     "exploreCourses": "Conhecer os Cursos",
     "contactSupport": "Falar com o Suporte",
-    "incomplete": "Seu pagamento foi confirmado, mas um dos seus PDFs ainda não está pronto. Atualize esta página em um minuto ou fale conosco se ele ainda não aparecer."
+    "incomplete": "Seu pagamento foi confirmado, mas um dos seus PDFs ainda não está pronto. Atualize esta página em um minuto ou fale conosco se ele ainda não aparecer.",
+    "emailNote": "Também enviamos o link desta página para o e-mail usado na compra. Se ele não chegar em alguns minutos, confira a caixa de spam.",
+    "downloadFailed": "Não conseguimos abrir o seu PDF agora. Tente novamente em um minuto ou fale conosco se o problema continuar.",
+    "refundedTitle": "Este Pedido Foi Reembolsado",
+    "refunded": "Os downloads deste pedido não estão mais disponíveis. Se você acha que isso é um engano, fale conosco e nós ajudamos.",
+    "expiredTitle": "Este Link Expirou",
+    "expired": "Para manter o seu pedido privado, os links de download funcionam por 7 dias. Podemos enviar um novo para o e-mail usado na compra.",
+    "emailNewLink": "Receber um Novo Link por E-mail",
+    "linkSentTitle": "Confira o Seu E-mail",
+    "linkSent": "Enviamos um novo link para o e-mail usado na compra. Ele pode levar alguns minutos, então confira também a caixa de spam.",
+    "linkFailed": "Não conseguimos enviar o e-mail agora. Tente novamente em um minuto ou fale conosco."
   },
   "cancel": {
     "title": "Seu Pedido Não Foi Concluído",
